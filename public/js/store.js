@@ -14,7 +14,7 @@ const ReadyByStore = {
         cafeterias: [
           { id: 1, name: 'Tapal Cafeteria', location: 'Main Campus • Meals & Chai', isOpen: true, kitchenStatus: 'normal', extraWait: 0, baseWait: 12, nextSlot: '1:15 PM', queueCount: 18, image: 'images/tapal.jpg' },
           { id: 2, name: 'Gritto', location: 'Central Courtyard • Grills & Wraps', isOpen: true, kitchenStatus: 'normal', extraWait: 0, baseWait: 8, nextSlot: '1:10 PM', queueCount: 10, image: 'images/gritto.jpg' },
-          { id: 3, name: 'Sky Dhaba', location: 'Rooftop Terrace • Desi & Paratha', isOpen: true, kitchenStatus: 'normal', extraWait: 0, baseWait: 15, nextSlot: '1:20 PM', queueCount: 14, image: 'images/sky-dhaba.jpg' },
+          { id: 3, name: 'Sky Dhaba', location: 'Rooftop Terrace • Desi & Paratha', isOpen: true, kitchenStatus: 'normal', extraWait: 0, baseWait: 15, nextSlot: '1:20 PM', queueCount: 14, image: 'images/skydhaba.jpg' },
           { id: 4, name: 'Cafe2Go', location: 'Student Lounge • Coffee & Snacks', isOpen: false, kitchenStatus: 'normal', extraWait: 0, baseWait: 5, opensAt: 'Opens at 4:00 PM', nextSlot: '4:00 PM', queueCount: 0, image: 'images/cafe2go.jpg' }
         ],
         menus: {
