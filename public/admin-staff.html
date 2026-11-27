@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Admin Staff</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="admin-vouchers.html" class="brand-logo"><span class="logo-badge">R</span><span>ReadyBy</span></a>
+        <span class="slot-pill">Admin</span>
+        <nav class="nav-links">
+          <a href="admin-vouchers.html">Vouchers</a>
+          <a href="admin-staff.html" class="active">Staff</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <a href="login.html" class="btn-secondary" style="height:36px;">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Staff</h1>
+        <p class="page-subtitle">Manage staff accounts and their assigned cafeterias.</p>
+      </div>
+    </div>
+
+    <section class="card" style="margin-bottom:24px;">
+      <h2 style="font-size:18px;margin-bottom:14px;">Add staff account</h2>
+      <form id="addStaffForm" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:14px;align-items:end;">
+        <div class="form-group">
+          <label for="sName">Name</label>
+          <input type="text" id="sName" placeholder="Enter staff name" required />
+        </div>
+        <div class="form-group">
+          <label for="sEmail">Email</label>
+          <input type="email" id="sEmail" placeholder="Enter staff email" required />
+        </div>
+        <div class="form-group">
+          <label for="sCafe">Assigned cafeteria</label>
+          <select id="sCafe">
+            <option>Tapal Cafeteria</option>
+            <option>Gritto</option>
+            <option>Sky Dhaba</option>
+            <option>Cafe2Go</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary" style="padding:0 24px;">Add</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:18px;margin-bottom:14px;">Staff accounts</h2>
+      <table class="data-table">
+        <thead>
+          <tr><th>Name</th><th>Assigned cafeteria</th><th>Action</th></tr>
+        </thead>
+        <tbody id="staffTableBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- Temporary Password Modal -->
+  <div class="modal-backdrop" id="tempPassModal" hidden>
+    <div class="modal-card">
+      <h2 style="font-size:22px;" id="tempModalTitle">Staff account created</h2>
+      <p class="helper-note" id="tempModalSub" style="margin-top:8px;">Temporary password:</p>
+      <div style="background:#F3F4F6;padding:14px;border-radius:10px;margin:14px 0;text-align:center;">
+        <strong style="font-size:22px;letter-spacing:1px;" id="tempPassCode">K7p-92xQ-4mTd</strong>
+      </div>
+      <p class="helper-note">Copy it now. They will set their own password at first login.</p>
+      <button type="button" class="btn-primary" style="margin-top:18px;" onclick="document.getElementById('tempPassModal').hidden=true">Done</button>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script>
+    const state = ReadyByStore.getState();
+
+    function renderStaff() {
+      document.getElementById('staffTableBody').innerHTML = state.staff.map((s, idx) => `
+        <tr>
+          <td><strong>${s.name}</strong><br><small class="helper-note">${s.email}</small></td>
+          <td>${s.cafeteria}</td>
+          <td>
+            <button type="button" class="btn-secondary" style="height:34px;margin-right:6px;" onclick="showTempModal('Password reset', '${s.name}')">Reset password</button>
+            <button type="button" class="btn-danger-outline" style="height:34px;" onclick="removeStaff(${idx})">Deactivate</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function showTempModal(title, personName) {
+      document.getElementById('tempModalTitle').textContent = title;
+      document.getElementById('tempModalSub').textContent = `New temporary password for ${personName}:`;
+      document.getElementById('tempPassCode').textContent = 'K7p-' + Math.random().toString(36).substring(2, 6) + '-4mTd';
+      document.getElementById('tempPassModal').hidden = false;
+    }
+
+    function removeStaff(idx) {
+      state.staff.splice(idx, 1);
+      ReadyByStore.saveState(state);
+      renderStaff();
+    }
+
+    document.getElementById('addStaffForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('sName').value.trim();
+      const email = document.getElementById('sEmail').value.trim();
+      const cafe = document.getElementById('sCafe').value;
+      state.staff.push({ id: Date.now(), name, email, cafeteria: cafe, active: true });
+      ReadyByStore.saveState(state);
+      renderStaff();
+      showTempModal('Staff account created', name);
+      e.target.reset();
+    });
+
+    renderStaff();
+  </script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Student Home</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+          <div class="brand-logo" style="cursor: default;">
+            <span class="logo-badge">R</span><span>ReadyBy</span>
+          </div>        
+          <nav class="nav-links">
+          <a href="home.html" class="active">Home</a>
+          <a href="orders.html">Orders</a>
+          <a href="balance.html">Balance</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <a href="balance.html" class="balance-chip" id="headerBalance">Balance: Rs 850</a>
+        <span class="live-indicator"><span class="live-dot"></span> Live</span>
+        <div class="user-profile">
+          <div class="avatar-circle">A</div>
+          <div class="user-meta">
+            <span class="user-name" id="headerUserName">Adina</span>
+            <span class="user-role">Student</span>
+          </div>
+        </div>
+        <a href="login.html" class="btn-secondary" style="height:36px;padding:0 14px;font-size:13px;">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title" id="welcomeHeading">Welcome back, Adina!</h1>
+        <p class="page-subtitle">Here's what's happening on campus right now.</p>
+      </div>
+      <span class="timestamp-label">Today, 12:45 PM</span>
+    </div>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon green-soft">🕒</div>
+        <div class="stat-body">
+          <span class="stat-label">Active Cafeterias</span>
+          <strong class="stat-value" id="statActiveCount">3</strong>
+          <span class="stat-hint green">Open for pre-orders</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green-soft">👥</div>
+        <div class="stat-body">
+          <span class="stat-label">Total Queue Size</span>
+          <strong class="stat-value" id="statQueueCount">42</strong>
+          <span class="stat-hint green">Across all open venues</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green-soft">☆</div>
+        <div class="stat-body">
+          <span class="stat-label">Fastest Pick-up</span>
+          <strong class="stat-value" id="statFastestTime">8 min</strong>
+          <span class="stat-hint green" id="statFastestName">Gritto</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="filter-bar">
+      <button type="button" class="filter-pill active" data-filter="all">All</button>
+      <button type="button" class="filter-pill" data-filter="fastest">Fastest right now</button>
+    </div>
+
+    <section class="cafeteria-grid" id="cafeteriaGrid"></section>
+  </main>
+
+  <nav class="mobile-bottom-nav">
+    <a href="home.html" class="active"><span>🏠</span>Home</a>
+    <a href="orders.html"><span>🧾</span>Orders</a>
+    <a href="balance.html"><span>💳</span>Balance</a>
+    <a href="login.html"><span>🚪</span>Logout</a>
+  </nav>
+
+  <script src="js/store.js"></script>
+  <script>
+    ReadyByStore.syncHeader();
+    const state = ReadyByStore.getState();
+    document.getElementById('welcomeHeading').textContent = `Welcome back, ${state.user.full_name.split(' ')[0]}!`;
+
+    const openCafes = state.cafeterias.filter(c => c.isOpen);
+    document.getElementById('statActiveCount').textContent = openCafes.length;
+    document.getElementById('statQueueCount').textContent = openCafes.reduce((s, c) => s + c.queueCount, 0);
+    if (openCafes.length > 0) {
+      const fastest = [...openCafes].sort((a, b) => (a.baseWait + a.extraWait) - (b.baseWait + b.extraWait))[0];
+      document.getElementById('statFastestTime').textContent = `${fastest.baseWait + fastest.extraWait} min`;
+      document.getElementById('statFastestName').textContent = fastest.name;
+    }
+
+    function renderCafeterias(mode = 'all') {
+      let list = [...state.cafeterias];
+      if (mode === 'fastest') {
+        list = list.filter(c => c.isOpen).sort((a, b) => (a.baseWait + a.extraWait) - (b.baseWait + b.extraWait));
+      }
+
+      document.getElementById('cafeteriaGrid').innerHTML = list.map(cafe => {
+        const totalWait = cafe.baseWait + cafe.extraWait;
+        const badgeClass = !cafe.isOpen ? 'closed' : totalWait <= 10 ? 'fast' : 'moderate';
+        return `
+          <article class="cafe-card ${cafe.isOpen ? '' : 'is-closed'}">
+            <div class="cafe-img-wrap">
+              <span>${cafe.name}</span>
+              <img src="${cafe.image}" alt="${cafe.name}" onerror="this.style.display='none'" />
+              <span class="status-badge ${cafe.isOpen ? 'open' : 'closed'}">${cafe.isOpen ? 'Open' : 'Closed'}</span>
+              ${!cafe.isOpen ? `<div class="closed-overlay-pill">${cafe.opensAt}</div>` : ''}
+            </div>
+            <div class="cafe-body">
+              <div>
+                <h2 class="cafe-title">${cafe.name}</h2>
+                <p class="cafe-location">${cafe.location}</p>
+              </div>
+              <div class="cafe-tags">
+                <span class="wait-pill ${badgeClass}">${cafe.isOpen ? `About ${totalWait} min` : 'Closed'}</span>
+                ${cafe.isOpen ? `<span class="slot-pill">Next free slot: ${cafe.nextSlot}</span>` : ''}
+              </div>
+              <div class="cafe-footer">
+                <span class="queue-text">Current queue: ${cafe.queueCount} people</span>
+                <button type="button" class="btn-menu" ${cafe.isOpen ? `onclick="window.location.href='menu.html?cafeteria=${cafe.id}'"` : 'disabled'}>
+                  View Menu
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderCafeterias(btn.dataset.filter);
+      });
+    });
+
+    renderCafeterias('all');
+  </script>
+</body>
+</html>

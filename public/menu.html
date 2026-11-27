@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Menu & Ordering</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="home.html" class="brand-logo"><span class="logo-badge">R</span><span>ReadyBy</span></a>
+        <nav class="nav-links">
+          <a href="home.html" class="active">Home</a>
+          <a href="orders.html">Orders</a>
+          <a href="balance.html">Balance</a>
+        </nav>
+      </div>
+      <div class="nav-center-search">
+        <input type="text" id="menuSearchInput" placeholder="Search the menu..." />
+      </div>
+      <div class="nav-right">
+        <a href="balance.html" class="balance-chip" id="headerBalance">Balance: Rs 850</a>
+        <span class="live-indicator"><span class="live-dot"></span> Live</span>
+        <div class="user-profile">
+          <div class="avatar-circle">A</div>
+          <div class="user-meta">
+            <span class="user-name" id="headerUserName">Adina</span>
+            <span class="user-role">Student</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <section class="menu-header-card">
+      <div class="menu-header-left">
+        <a href="home.html" class="back-btn" aria-label="Back">←</a>
+        <div>
+          <div class="menu-title-row">
+            <h1 class="page-title" id="cafeTitle">Tapal Cafeteria</h1>
+            <span class="badge-open-inline">Open</span>
+          </div>
+          <p class="page-subtitle" id="cafeSubtitle">Freshly made, ready when you are.</p>
+        </div>
+      </div>
+      <div class="menu-header-pills">
+        <span class="wait-pill moderate" id="cafeWaitBadge">Est. Wait: 12 min</span>
+        <span class="slot-pill" id="cafeSlotBadge">Next slot: 1:15 PM</span>
+      </div>
+    </section>
+
+    <div class="filter-bar" id="categoryTabs">
+      <button type="button" class="filter-pill active" data-category="all">All Items</button>
+      <button type="button" class="filter-pill" data-category="Meals">Meals</button>
+      <button type="button" class="filter-pill" data-category="Snacks">Snacks</button>
+      <button type="button" class="filter-pill" data-category="Beverages">Beverages</button>
+    </div>
+
+    <div class="two-col-layout">
+      <section>
+        <div class="section-title-row">
+          <h2 style="font-size:18px;">Fresh from the kitchen</h2>
+          <span class="helper-note" id="itemCountLabel">6 items</span>
+        </div>
+        <div class="menu-items-grid" id="menuItemsGrid"></div>
+        <p class="helper-note" style="margin-top:14px;">Made fresh on campus. Availability may change during busy hours.</p>
+      </section>
+
+      <aside class="sticky-sidebar">
+        <div class="card">
+          <div class="cart-header">
+            <div>
+              <h3 style="font-size:18px;">Your Order</h3>
+              <p class="helper-note" id="cartCafeLabel">Campus pickup</p>
+            </div>
+            <span class="cart-count-pill" id="cartBadgeCount">0 items</span>
+          </div>
+
+          <div id="cartItemsList">
+            <p class="helper-note" style="text-align:center;padding:24px 0;">Your cart is empty. Click "+ Add" on any item.</p>
+          </div>
+
+          <div id="cartTotalsBox" hidden style="border-top:1px solid #F3F4F6;padding-top:14px;margin-top:8px;">
+            <div class="total-row"><span>Subtotal</span><span id="cartSubtotal">Rs 0</span></div>
+            <div class="total-row main-total"><span>Total</span><span id="cartTotal">Rs 0</span></div>
+            <div class="meta-box" style="margin:12px 0;">
+              <div style="display:flex;justify-content:space-between;font-size:13px;">
+                <span>Earliest pickup</span>
+                <strong id="cartEarliestSlot">Today, 1:15 PM</strong>
+              </div>
+              <small>Collect at the pickup counter.</small>
+            </div>
+            <button type="button" id="checkoutBtn" class="btn-primary">Proceed to Checkout →</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <nav class="mobile-bottom-nav">
+    <a href="home.html" class="active"><span>🏠</span>Home</a>
+    <a href="orders.html"><span>🧾</span>Orders</a>
+    <a href="balance.html"><span>💳</span>Balance</a>
+    <a href="login.html"><span>👤</span>Logout</a>
+  </nav>
+
+  <script src="js/store.js"></script>
+  <script>
+    ReadyByStore.syncHeader();
+    const state = ReadyByStore.getState();
+    const params = new URLSearchParams(window.location.search);
+    const cafeId = Number(params.get('cafeteria')) || 1;
+    const cafe = state.cafeterias.find(c => c.id === cafeId) || state.cafeterias[0];
+    const items = state.menus[cafe.id] || [];
+
+    const totalWait = cafe.baseWait + cafe.extraWait;
+    document.getElementById('cafeTitle').textContent = cafe.name;
+    document.getElementById('cafeSubtitle').textContent = `${cafe.location} • Freshly made, ready when you are.`;
+    document.getElementById('cafeWaitBadge').textContent = `Est. Wait: ${totalWait} min`;
+    document.getElementById('cafeSlotBadge').textContent = `Next slot: ${cafe.nextSlot}`;
+    document.getElementById('cartCafeLabel').textContent = `${cafe.name} • Campus pickup`;
+    document.getElementById('cartEarliestSlot').textContent = `Today, ${cafe.nextSlot}`;
+
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let cart = JSON.parse(localStorage.getItem('readyby_active_cart')) || [];
+    if (cart.length > 0 && cart[0].cafeteria_id !== cafe.id) cart = [];
+
+    function renderMenu() {
+      const filtered = items.filter(i => {
+        const catOk = activeCategory === 'all' || i.category === activeCategory;
+        const qOk = i.name.toLowerCase().includes(searchQuery.toLowerCase());
+        return catOk && qOk;
+      });
+      document.getElementById('itemCountLabel').textContent = `${filtered.length} items`;
+      document.getElementById('menuItemsGrid').innerHTML = filtered.map(item => `
+        <article class="menu-item-card ${item.is_available ? '' : 'is-sold-out'}">
+          <div>
+            <div class="item-top">
+              <h3 class="item-title">${item.name}</h3>
+              ${!item.is_available ? '<span class="sold-out-tag">Sold Out</span>' : ''}
+            </div>
+            <p class="item-desc">${item.desc}</p>
+            <span class="prep-badge">${item.prep_time_mins} min prep</span>
+          </div>
+          <div class="item-bottom">
+            <span class="item-price">Rs ${item.price}</span>
+            <button type="button" class="btn-add-item" ${item.is_available ? `onclick="addToCart(${item.item_id})"` : 'disabled'}>+ Add</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function addToCart(itemId) {
+      const item = items.find(i => i.item_id === itemId);
+      const found = cart.find(c => c.item_id === itemId);
+      if (found) found.qty += 1;
+      else cart.push({ cafeteria_id: cafe.id, item_id: item.item_id, name: item.name, price: item.price, prep_time_mins: item.prep_time_mins, qty: 1 });
+      renderCart();
+    }
+
+    function updateQty(itemId, delta) {
+      const idx = cart.findIndex(c => c.item_id === itemId);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderCart();
+    }
+
+    function renderCart() {
+      const totalItems = cart.reduce((s, i) => s + i.qty, 0);
+      const totalAmt = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      document.getElementById('cartBadgeCount').textContent = `${totalItems} items`;
+
+      if (cart.length === 0) {
+        document.getElementById('cartItemsList').innerHTML = `<p class="helper-note" style="text-align:center;padding:24px 0;">Your cart is empty. Click "+ Add" on any item.</p>`;
+        document.getElementById('cartTotalsBox').hidden = true;
+        return;
+      }
+
+      document.getElementById('cartTotalsBox').hidden = false;
+      document.getElementById('cartItemsList').innerHTML = cart.map(item => `
+        <div class="cart-row">
+          <div>
+            <strong style="font-size:14px;display:block;">${item.name}</strong>
+            <small class="helper-note">Rs ${item.price} each</small>
+          </div>
+          <div class="qty-controls">
+            <button type="button" class="qty-btn" onclick="updateQty(${item.item_id}, -1)">−</button>
+            <span>${item.qty}</span>
+            <button type="button" class="qty-btn plus" onclick="updateQty(${item.item_id}, 1)">+</button>
+            <strong style="min-width:56px;text-align:right;">Rs ${item.price * item.qty}</strong>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('cartSubtotal').textContent = `Rs ${totalAmt}`;
+      document.getElementById('cartTotal').textContent = `Rs ${totalAmt}`;
+    }
+
+    document.querySelectorAll('#categoryTabs .filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#categoryTabs .filter-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCategory = btn.dataset.category;
+        renderMenu();
+      });
+    });
+
+    document.getElementById('menuSearchInput').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      renderMenu();
+    });
+
+    document.getElementById('checkoutBtn').addEventListener('click', () => {
+      localStorage.setItem('readyby_checkout_payload', JSON.stringify({
+        cafeteria_id: cafe.id,
+        cafeteria_name: cafe.name,
+        waitMins: totalWait,
+        items: cart
+      }));
+      window.location.href = 'checkout.html';
+    });
+
+    renderMenu();
+    renderCart();
+  </script>
+</body>
+</html>

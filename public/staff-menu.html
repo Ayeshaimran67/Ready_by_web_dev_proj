@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Staff Menu Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="staff-dashboard.html" class="brand-logo"><span class="logo-badge">R</span><span>ReadyBy</span></a>
+        <span class="slot-pill">Tapal Cafeteria</span>
+        <nav class="nav-links">
+          <a href="staff-dashboard.html">Orders</a>
+          <a href="staff-menu.html" class="active">Menu</a>
+          <a href="staff-stats.html">Stats</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <span class="user-name">Bilal (Staff)</span>
+        <a href="login.html" class="btn-secondary" style="height:36px;">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Manage menu</h1>
+        <p class="page-subtitle">Turn items off when they run out. Changes show to students straight away.</p>
+      </div>
+    </div>
+
+    <!-- Kitchen Workload Multiplier -->
+    <section class="card" style="margin-bottom:24px;">
+      <h2 style="font-size:16px;margin-bottom:10px;">Kitchen status</h2>
+      <div class="filter-bar" style="margin-bottom:10px;">
+        <button type="button" class="filter-pill" data-extra="0" data-status="normal">Normal (+0 min)</button>
+        <button type="button" class="filter-pill" data-extra="5" data-status="busy">Busy (+5 min)</button>
+        <button type="button" class="filter-pill" data-extra="10" data-status="very_busy">Very busy (+10 min)</button>
+      </div>
+      <p class="helper-note" id="kitchenWaitNote">Students currently see: About 12 min wait.</p>
+    </section>
+
+    <div class="menu-items-grid" id="staffMenuGrid"></div>
+  </main>
+
+  <script src="js/store.js"></script>
+  <script>
+    const state = ReadyByStore.getState();
+    const cafe = state.cafeterias[0]; // Tapal Cafeteria
+    const items = state.menus[1];
+
+    function syncKitchenButtons() {
+      document.querySelectorAll('.filter-pill').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.extra) === cafe.extraWait);
+      });
+      document.getElementById('kitchenWaitNote').textContent = `Students currently see: About ${cafe.baseWait + cafe.extraWait} min wait.`;
+    }
+
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cafe.extraWait = Number(btn.dataset.extra);
+        cafe.kitchenStatus = btn.dataset.status;
+        ReadyByStore.saveState(state);
+        syncKitchenButtons();
+      });
+    });
+
+    function renderStaffMenu() {
+      document.getElementById('staffMenuGrid').innerHTML = items.map((item, idx) => `
+        <article class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <strong style="font-size:16px;">${item.name}</strong>
+            <button type="button" class="badge-pill ${item.is_available ? 'ready' : 'cancelled'}" style="border:none;cursor:pointer;" onclick="toggleAvail(${idx})">
+              ${item.is_available ? '● Available' : '○ Sold out'}
+            </button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;">
+            <div class="form-group">
+              <label>Price (Rs)</label>
+              <input type="number" id="price_${idx}" value="${item.price}" />
+            </div>
+            <div class="form-group">
+              <label>Prep time (min)</label>
+              <input type="number" id="prep_${idx}" value="${item.prep_time_mins}" />
+            </div>
+            <button type="button" class="btn-primary" style="padding:0 16px;" onclick="saveItem(${idx})">Save</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function toggleAvail(idx) {
+      items[idx].is_available = !items[idx].is_available;
+      ReadyByStore.saveState(state);
+      renderStaffMenu();
+    }
+
+    function saveItem(idx) {
+      items[idx].price = Number(document.getElementById(`price_${idx}`).value);
+      items[idx].prep_time_mins = Number(document.getElementById(`prep_${idx}`).value);
+      ReadyByStore.saveState(state);
+      alert(`${items[idx].name} updated!`);
+    }
+
+    syncKitchenButtons();
+    renderStaffMenu();
+  </script>
+</body>
+</html>
