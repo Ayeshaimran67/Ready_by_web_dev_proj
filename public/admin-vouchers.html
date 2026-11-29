@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Admin Vouchers</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="admin-vouchers.html" class="brand-logo"><span class="logo-badge">R</span><span>ReadyBy</span></a>
+        <span class="slot-pill">Admin</span>
+        <nav class="nav-links">
+          <a href="admin-vouchers.html" class="active">Vouchers</a>
+          <a href="admin-staff.html">Staff</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <a href="login.html" class="btn-secondary" style="height:36px;">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Vouchers</h1>
+        <p class="page-subtitle">Generate vouchers and track student credit redemptions.</p>
+      </div>
+    </div>
+
+    <section class="card" style="margin-bottom:24px;">
+      <h2 style="font-size:18px;margin-bottom:14px;">Generate vouchers</h2>
+      <form id="genVoucherForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end;">
+        <div class="form-group">
+          <label for="vAmount">Amount</label>
+          <select id="vAmount">
+            <option value="500">Rs 500</option>
+            <option value="1000">Rs 1,000</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="vQty">Quantity</label>
+          <input type="number" id="vQty" value="1" min="1" max="20" />
+        </div>
+        <button type="submit" class="btn-primary" style="padding:0 24px;">Generate</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:18px;margin-bottom:14px;">All vouchers</h2>
+      <table class="data-table">
+        <thead>
+          <tr><th>Code</th><th>Amount</th><th>Status</th><th>Redeemed by</th><th>Date</th></tr>
+        </thead>
+        <tbody id="vouchersTableBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="js/store.js"></script>
+  <script>
+    const state = ReadyByStore.getState();
+
+    function renderVouchers() {
+      document.getElementById('vouchersTableBody').innerHTML = state.vouchers.map(v => `
+        <tr>
+          <td><strong>${v.code}</strong></td>
+          <td>Rs ${v.amount}</td>
+          <td><span class="badge-pill ${v.status === 'Unused' ? 'ready' : 'cancelled'}">${v.status}</span></td>
+          <td>${v.redeemed_by}</td>
+          <td>${v.date}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('genVoucherForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const amt = Number(document.getElementById('vAmount').value);
+      const qty = Number(document.getElementById('vQty').value) || 1;
+      for (let i = 0; i < qty; i++) {
+        const randCode = 'RB-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+        state.vouchers.unshift({ code: randCode, amount: amt, status: 'Unused', redeemed_by: '—', date: '—' });
+      }
+      ReadyByStore.saveState(state);
+      renderVouchers();
+    });
+
+    renderVouchers();
+  </script>
+</body>
+</html>

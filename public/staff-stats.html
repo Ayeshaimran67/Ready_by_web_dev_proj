@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Staff Stats</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+        <a href="staff-dashboard.html" class="brand-logo"><span class="logo-badge">R</span><span>ReadyBy</span></a>
+        <span class="slot-pill">Tapal Cafeteria</span>
+        <nav class="nav-links">
+          <a href="staff-dashboard.html">Orders</a>
+          <a href="staff-menu.html">Menu</a>
+          <a href="staff-stats.html" class="active">Stats</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <span class="user-name">Bilal (Staff)</span>
+        <a href="login.html" class="btn-secondary" style="height:36px;">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Stats</h1>
+        <p class="page-subtitle">A quick look at orders and kitchen activity.</p>
+      </div>
+    </div>
+
+    <section class="stats-grid">
+      <div class="stat-card"><div class="stat-body"><span class="stat-label">Orders today</span><strong class="stat-value">22</strong></div></div>
+      <div class="stat-card"><div class="stat-body"><span class="stat-label">Orders collected</span><strong class="stat-value">18</strong></div></div>
+      <div class="stat-card"><div class="stat-body"><span class="stat-label">Average wait</span><strong class="stat-value">11 min</strong></div></div>
+    </section>
+
+    <div class="two-col-layout">
+      <section class="card">
+        <h3 style="font-size:18px;margin-bottom:14px;">Popular items today</h3>
+        <div class="total-row"><span>Chicken Biryani</span><strong>14 orders</strong></div>
+        <div class="total-row"><span>Masala Fries</span><strong>11 orders</strong></div>
+        <div class="total-row"><span>Mint Lemonade</span><strong>9 orders</strong></div>
+        <div class="total-row"><span>Chicken Karahi</span><strong>7 orders</strong></div>
+        <div class="total-row"><span>Vegetable Samosa</span><strong>5 orders</strong></div>
+      </section>
+
+      <section class="card">
+        <h3 style="font-size:18px;margin-bottom:14px;">Orders by hour</h3>
+        <div style="display:flex;align-items:flex-end;justify-content:space-around;height:160px;padding-top:20px;border-bottom:1px solid #E5E7EB;">
+          <div style="text-align:center;"><div style="width:32px;height:30px;background:#10B981;border-radius:6px 6px 0 0;"></div><small>11 AM</small></div>
+          <div style="text-align:center;"><div style="width:32px;height:75px;background:#10B981;border-radius:6px 6px 0 0;"></div><small>12 PM</small></div>
+          <div style="text-align:center;"><div style="width:32px;height:130px;background:#047857;border-radius:6px 6px 0 0;"></div><small><strong>1 PM</strong></small></div>
+          <div style="text-align:center;"><div style="width:32px;height:60px;background:#10B981;border-radius:6px 6px 0 0;"></div><small>2 PM</small></div>
+          <div style="text-align:center;"><div style="width:32px;height:30px;background:#10B981;border-radius:6px 6px 0 0;"></div><small>3 PM</small></div>
+        </div>
+        <div class="info-highlight-box" style="margin-top:14px;"><strong>Busiest hour: 1 PM • 9 orders</strong></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

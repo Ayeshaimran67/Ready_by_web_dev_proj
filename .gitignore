@@ -1,16 +1,2 @@
-# dependencies
 node_modules/
-
-# environment files (never commit secrets)
 .env
-.env.*
-!.env.example
-
-# builds and logs
-dist/
-build/
-*.log
-
-# OS / editor
-.DS_Store
-.vscode/

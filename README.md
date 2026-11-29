@@ -1,27 +1,26 @@
-# ReadyBy: Order Ahead, Eat on Time
+# ReadyBy — Campus Dining Platform
 
-CS370 Web & Mobile Development project.
+Complete interactive web application with all Student, Staff, and Admin screens wired together.
 
-## Structure
-- `client/` React + Tailwind CSS frontend
-- `server/` Node.js + Express + MongoDB backend
+## How to Run
+1. Extract this ZIP folder.
+2. Open the folder in **VS Code**.
+3. Either:
+   - Right-click `public/login.html` and click **Open with Live Server**, OR
+   - Run `npm install` followed by `npm start` in the terminal and open `http://localhost:3000`.
 
-## Run the server
-```bash
-cd server
-npm install
-cp .env.example .env   # then fill in your own values
-npm run dev
-```
-Check it works: http://localhost:5000/api/health
-
-## Run the client
-```bash
-cd client
-npm install
-npm run dev
-```
-
-## Team rules
-- Never commit `.env` or passwords.
-- Work on a branch (`feature/<name>`), open a pull request, and have one teammate review it before merging to `main`.
+## Included Screens & Connected Flows
+- `public/login.html` — Login with one-click role switcher (Student, Staff, Admin, Temp Password)
+- `public/reset-password.html` — First-login temporary password reset flow
+- `public/home.html` — Student Home with **Tapal**, **Gritto**, **Sky Dhaba**, and **Cafe2Go** + *Fastest right now* filter
+- `public/menu.html` — Dynamic cafeteria menu, category tabs, search, and interactive cart
+- `public/checkout.html` — Pickup time slots, queue-aware ready estimate, and balance deduction
+- `public/tracking.html` — 4-stage live progress tracker, **Cancel & Refund** modal, and kitchen stage simulator
+- `public/orders.html` — Order history with status filters and one-tap **Reorder**
+- `public/balance.html` — Wallet balance, voucher redemption (`RB-7K4M-9QX2`), and transaction history
+- `public/staff-dashboard.html` — Staff incoming order queue with **Mark Ready** / **Mark Collected**
+- `public/staff-menu.html` — Item availability toggles, price/prep-time editor, and **Normal / Busy / Very busy** kitchen status
+- `public/staff-stats.html` — Daily order summary and peak-hour bar chart
+- `public/admin-vouchers.html` — Voucher generator and redemption table
+- `public/admin-staff.html` — Staff account provisioning with temporary password modal
+- `schema.sql` & `config/db.js` — Ready-to-import MySQL database schema and connection pool

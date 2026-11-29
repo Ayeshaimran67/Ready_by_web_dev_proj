@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Log in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="auth-layout">
+    <section class="auth-hero">
+      <div class="brand-header">
+        <span class="brand-title">READYBY</span>
+        <span class="brand-subtitle">Campus Dining Platform</span>
+      </div>
+
+      <div class="hero-copy">
+        <h1>Order ahead. <span class="text-green">Skip the line.</span></h1>
+        <p>Access your favorite campus dining spots from one modern, intuitive platform.</p>
+      </div>
+    </section>
+
+    <section class="auth-form-panel">
+      <div class="auth-card">
+        <div class="auth-heading">
+          <h2>Welcome back</h2>
+          <p>Log in to your ReadyBy account to start ordering.</p>
+        </div>
+
+        <form id="loginForm" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="identifier">Email or student ID</label>
+            <input type="text" id="identifier" placeholder="Email or student ID" value="adina@university.edu" required />
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="password-wrapper">
+              <input type="password" id="password" placeholder="Enter password" value="student123" required />
+              <button type="button" id="togglePassword" class="eye-btn" aria-label="Toggle password visibility">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="loginError" class="error-banner" hidden>
+            Incorrect email, student ID or password.
+          </div>
+
+          <button type="submit" class="btn-primary">Log in</button>
+
+          <p class="helper-note">
+            Forgot your password? Ask your cafeteria admin or the university office.
+          </p>
+
+          <!-- Quick Demo Role Switcher -->
+          <div class="demo-accounts-box">
+            <strong>Quick Role Switch (Demo):</strong>
+            <div class="demo-quick-btns">
+              <button type="button" class="demo-chip-btn" onclick="fillDemo('adina@university.edu', 'student123')">Student (Adina)</button>
+              <button type="button" class="demo-chip-btn" onclick="fillDemo('bilal@university.edu', 'staff123')">Staff (Bilal)</button>
+              <button type="button" class="demo-chip-btn" onclick="fillDemo('admin@university.edu', 'admin123')">Admin</button>
+              <button type="button" class="demo-chip-btn" onclick="fillDemo('temp@university.edu', 'temp123')">First-Time Temp Login</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/store.js"></script>
+  <script>
+    const passwordInput = document.getElementById('password');
+    const identifierInput = document.getElementById('identifier');
+    const errorBanner = document.getElementById('loginError');
+
+    document.getElementById('togglePassword').addEventListener('click', () => {
+      passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+    });
+
+    function fillDemo(email, pass) {
+      identifierInput.value = email;
+      passwordInput.value = pass;
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBanner.hidden = true;
+      const idVal = identifierInput.value.trim().toLowerCase();
+      const passVal = passwordInput.value;
+
+      if (!idVal || !passVal) {
+        errorBanner.hidden = false;
+        return;
+      }
+
+      if (idVal.includes('temp')) {
+        window.location.href = 'reset-password.html';
+      } else if (idVal.includes('admin')) {
+        window.location.href = 'admin-vouchers.html';
+      } else if (idVal.includes('bilal') || idVal.includes('staff')) {
+        window.location.href = 'staff-dashboard.html';
+      } else {
+        window.location.href = 'home.html';
+      }
+    });
+  </script>
+</body>
+</html>

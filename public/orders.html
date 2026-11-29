@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Your Orders</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+        <div class="brand-logo" style="cursor: default;"><span class="logo-badge">R</span><span>ReadyBy</span></div>
+        <nav class="nav-links">
+          <a href="home.html">Home</a>
+          <a href="orders.html" class="active">Orders</a>
+          <a href="balance.html">Balance</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <a href="balance.html" class="balance-chip" id="headerBalance">Balance: Rs 850</a>
+        <span class="live-indicator"><span class="live-dot"></span> Live</span>
+        <div class="user-profile">
+          <div class="avatar-circle">A</div>
+          <div class="user-meta">
+            <span class="user-name" id="headerUserName">Adina</span>
+            <span class="user-role">Student</span>
+          </div>
+        </div>
+        <a href="login.html" class="btn-secondary" style="height:36px;padding:0 14px;font-size:13px;">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Your orders</h1>
+        <p class="page-subtitle">Reorder your favourites in one tap.</p>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <button type="button" class="filter-pill active" data-status="all">All</button>
+      <button type="button" class="filter-pill" data-status="collected">Collected</button>
+      <button type="button" class="filter-pill" data-status="cancelled">Cancelled</button>
+    </div>
+
+    <div id="ordersListContainer" style="display:flex;flex-direction:column;gap:14px;"></div>
+  </main>
+
+  <nav class="mobile-bottom-nav">
+    <a href="home.html"><span>🏠</span>Home</a>
+    <a href="orders.html" class="active"><span>🧾</span>Orders</a>
+    <a href="balance.html"><span>💳</span>Balance</a>
+    <a href="login.html"><span>🚪</span>Logout</a>
+  </nav>
+
+  <script src="js/store.js"></script>
+  <script>
+    ReadyByStore.syncHeader();
+    const state = ReadyByStore.getState();
+
+    function renderOrders(filter = 'all') {
+      const container = document.getElementById('ordersListContainer');
+      const list = state.orders.filter(o => filter === 'all' || o.status === filter);
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="card" style="text-align:center;padding:48px 24px;">
+            <p class="helper-note" style="margin-bottom:16px;">No orders found in this view. Pick a cafeteria and order ahead.</p>
+            <a href="home.html" class="btn-primary" style="max-width:220px;">Browse cafeterias</a>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(o => {
+        const isActive = ['placed', 'preparing', 'ready'].includes(o.status);
+        const itemsSummary = o.items.map(i => `${i.name} x${i.qty}`).join(', ');
+        return `
+          <article class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <strong style="font-size:17px;">Order #${o.order_id}</strong>
+                <span class="badge-pill ${o.status}">${o.status.toUpperCase()}</span>
+              </div>
+              <p class="helper-note" style="margin-top:4px;">${o.cafeteria_name} • Pickup ${o.pickup_time}</p>
+              <p style="font-size:14px;margin-top:6px;color:#374151;">${itemsSummary}</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <strong style="font-size:18px;">Rs ${o.total_amount}</strong>
+              ${isActive
+                ? `<a href="tracking.html?orderId=${o.order_id}" class="btn-primary" style="padding:0 18px;height:40px;">Track order</a>`
+                : `<button type="button" class="btn-secondary" onclick="reorder(${o.order_id})">Reorder</button>`
+              }
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function reorder(orderId) {
+      const found = state.orders.find(o => o.order_id === orderId);
+      if (!found) return;
+      localStorage.setItem('readyby_active_cart', JSON.stringify(found.items.map(i => ({ ...i, cafeteria_id: found.cafeteria_id }))));
+      window.location.href = `menu.html?cafeteria=${found.cafeteria_id}`;
+    }
+
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderOrders(btn.dataset.status);
+      });
+    });
+
+    renderOrders('all');
+  </script>
+</body>
+</html>

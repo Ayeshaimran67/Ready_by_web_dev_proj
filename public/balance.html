@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Your Balance</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+        <div class="brand-logo" style="cursor: default;"><span class="logo-badge">R</span><span>ReadyBy</span></div>
+        <nav class="nav-links">
+          <a href="home.html">Home</a>
+          <a href="orders.html">Orders</a>
+          <a href="balance.html" class="active">Balance</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <a href="balance.html" class="balance-chip" id="headerBalance">Balance: Rs 850</a>
+        <span class="live-indicator"><span class="live-dot"></span> Live</span>
+        <div class="user-profile">
+          <div class="avatar-circle">A</div>
+          <div class="user-meta">
+            <span class="user-name" id="headerUserName">Adina</span>
+            <span class="user-role">Student</span>
+          </div>
+        </div>
+        <a href="login.html" class="btn-secondary" style="height:36px;padding:0 14px;font-size:13px;">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Your balance</h1>
+        <p class="page-subtitle">Add credit with a voucher code or review your recent transactions.</p>
+      </div>
+    </div>
+
+    <div id="voucherAlert" hidden style="margin-bottom:20px;"></div>
+
+    <div class="two-col-layout">
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <section class="card">
+          <span class="helper-note">Current balance</span>
+          <h2 style="font-size:36px;margin:6px 0;" id="mainBalanceDisplay">Rs 850</h2>
+          <p class="helper-note">Maximum balance Rs 5,000. Credit does not expire.</p>
+        </section>
+
+        <section class="card">
+          <h3 style="font-size:18px;margin-bottom:14px;">Add credit with a voucher</h3>
+          <form id="voucherForm" class="auth-form">
+            <div class="form-group">
+              <label for="voucherCodeInput">Voucher code</label>
+              <input type="text" id="voucherCodeInput" placeholder="Enter voucher code (e.g. RB-7K4M-9QX2)" required />
+            </div>
+            <p class="helper-note">Buy a voucher (Rs 500 or Rs 1,000) with cash at the University Voucher Office. Each code works only once. (Try <strong>RB-7K4M-9QX2</strong> or <strong>RB-5T7C-4NBE</strong>)</p>
+            <button type="submit" class="btn-primary">Add to balance</button>
+          </form>
+        </section>
+      </div>
+
+      <aside>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3 style="font-size:18px;">Transaction history</h3>
+            <span class="helper-note">Newest first</span>
+          </div>
+          <div id="txHistoryList"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <nav class="mobile-bottom-nav">
+    <a href="home.html"><span>🏠</span>Home</a>
+    <a href="orders.html"><span>🧾</span>Orders</a>
+    <a href="balance.html" class="active"><span>💳</span>Balance</a>
+    <a href="login.html"><span>🚪</span>Logout</a>
+  </nav>
+
+  <script src="js/store.js"></script>
+  <script>
+    ReadyByStore.syncHeader();
+    const state = ReadyByStore.getState();
+
+    function renderBalancePage() {
+      document.getElementById('mainBalanceDisplay').textContent = `Rs ${state.user.balance}`;
+      ReadyByStore.syncHeader();
+      document.getElementById('txHistoryList').innerHTML = state.transactions.map(tx => `
+        <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #F3F4F6;">
+          <div>
+            <strong style="font-size:14px;display:block;">${tx.title}</strong>
+            <small class="helper-note">${tx.date}</small>
+          </div>
+          <div style="text-align:right;">
+            <strong style="color:${tx.amount >= 0 ? '#059669' : '#111827'};font-size:14px;">
+              ${tx.amount >= 0 ? `+Rs ${tx.amount}` : `-Rs ${Math.abs(tx.amount)}`}
+            </strong>
+            <small class="helper-note" style="display:block;">Balance after: Rs ${tx.balance_after}</small>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('voucherForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById('voucherAlert');
+      const code = document.getElementById('voucherCodeInput').value.trim().toUpperCase();
+      const voucher = state.vouchers.find(v => v.code === code);
+
+      alertBox.hidden = false;
+      if (!voucher) {
+        alertBox.className = 'error-banner';
+        alertBox.textContent = "This code isn't valid. Check it and try again.";
+        return;
+      }
+      if (voucher.status === 'Redeemed') {
+        alertBox.className = 'error-banner';
+        alertBox.textContent = 'This voucher code has already been redeemed.';
+        return;
+      }
+      if (state.user.balance + voucher.amount > 5000) {
+        alertBox.className = 'error-banner';
+        alertBox.textContent = 'This voucher would take your balance above Rs 5,000. Spend some credit first.';
+        return;
+      }
+
+      voucher.status = 'Redeemed';
+      voucher.redeemed_by = state.user.full_name;
+      voucher.date = 'Today';
+      state.user.balance += voucher.amount;
+      state.transactions.unshift({
+        title: 'Voucher redeemed',
+        amount: voucher.amount,
+        date: 'Today',
+        balance_after: state.user.balance
+      });
+      ReadyByStore.saveState(state);
+
+      alertBox.className = 'success-banner';
+      alertBox.textContent = `Rs ${voucher.amount} added to your balance. New balance: Rs ${state.user.balance}.`;
+      document.getElementById('voucherCodeInput').value = '';
+      renderBalancePage();
+    });
+
+    renderBalancePage();
+  </script>
+</body>
+</html>
