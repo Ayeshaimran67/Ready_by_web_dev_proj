@@ -11,8 +11,7 @@ const connectionSettings = {
 
 const pool = mysql.createPool({
   ...connectionSettings,
-  // no database selected here, so it can connect before readyby_db exists
-  // (after running the setup, add:  database: process.env.DB_NAME || 'readyby_db',)
+  database: process.env.DB_NAME || 'readyby_db',   // <-- add this
   waitForConnections: true,
   connectionLimit: 10,
   decimalNumbers: true,
@@ -58,6 +57,21 @@ async function runSeed(file = SEED_FILE) {
   console.log('seed.sql executed: dummy data loaded');
 }
 
+async function withTransaction(fn) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await fn(conn);
+    await conn.commit();
+    return result;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+module.exports.withTransaction = withTransaction;
 module.exports = connectDB;
 module.exports.pool = pool;
 module.exports.runSchema = runSchema;
