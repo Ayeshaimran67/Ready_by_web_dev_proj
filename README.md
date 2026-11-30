@@ -1,26 +1,188 @@
 # ReadyBy — Campus Dining Platform
 
-Complete interactive web application with all Student, Staff, and Admin screens wired together.
+Order-ahead cafeteria app for campus. Students pick a cafeteria, choose a pickup slot and pay from prepaid credit. Staff run the kitchen queue and admins manage vouchers and staff accounts.
 
-## How to Run
-1. Extract this ZIP folder.
-2. Open the folder in **VS Code**.
-3. Either:
-   - Right-click `public/login.html` and click **Open with Live Server**, OR
-   - Run `npm install` followed by `npm start` in the terminal and open `http://localhost:3000`.
+Cafeterias: **Tapal**, **Gritto**, **Sky Dhaba**, **Cafe 2 Go**.
 
-## Included Screens & Connected Flows
-- `public/login.html` — Login with one-click role switcher (Student, Staff, Admin, Temp Password)
-- `public/reset-password.html` — First-login temporary password reset flow
-- `public/home.html` — Student Home with **Tapal**, **Gritto**, **Sky Dhaba**, and **Cafe2Go** + *Fastest right now* filter
-- `public/menu.html` — Dynamic cafeteria menu, category tabs, search, and interactive cart
-- `public/checkout.html` — Pickup time slots, queue-aware ready estimate, and balance deduction
-- `public/tracking.html` — 4-stage live progress tracker, **Cancel & Refund** modal, and kitchen stage simulator
-- `public/orders.html` — Order history with status filters and one-tap **Reorder**
-- `public/balance.html` — Wallet balance, voucher redemption (`RB-7K4M-9QX2`), and transaction history
-- `public/staff-dashboard.html` — Staff incoming order queue with **Mark Ready** / **Mark Collected**
-- `public/staff-menu.html` — Item availability toggles, price/prep-time editor, and **Normal / Busy / Very busy** kitchen status
-- `public/staff-stats.html` — Daily order summary and peak-hour bar chart
-- `public/admin-vouchers.html` — Voucher generator and redemption table
-- `public/admin-staff.html` — Staff account provisioning with temporary password modal
-- `schema.sql` & `config/db.js` — Ready-to-import MySQL database schema and connection pool
+---
+
+## 1. Prerequisites
+
+Everyone needs the same three things installed:
+
+| Tool | Version | Check with |
+|---|---|---|
+| Node.js | 18 or newer | `node -v` |
+| npm | comes with Node | `npm -v` |
+| MySQL Server | **8.0.16 or newer** (older versions ignore `CHECK` constraints) | see below |
+
+**Installing MySQL**
+- **Windows:** install *MySQL Community Server* with the MySQL Installer from dev.mysql.com, or install XAMPP and start **MySQL** from its control panel. Remember the `root` password you set (XAMPP's is blank by default).
+- **macOS:** `brew install mysql && brew services start mysql`
+- **Linux:** `sudo apt install mysql-server && sudo systemctl start mysql`
+
+Make sure the MySQL server is **running** before the next steps. You do **not** need the `mysql` command in your PATH.
+
+---
+
+## 2. First-time setup (same for everyone)
+
+```bash
+# 1. Get the code and open the project folder
+git clone <repo-url>
+cd Ready_by_web_dev_proj
+
+# 2. Install backend dependencies
+cd server
+npm install
+
+# 3. Create your own .env (never commit this file)
+cp .env.example .env
+```
+
+Open `server/.env` and fill in **your own** MySQL login:
+
+```
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your_mysql_password
+DB_NAME=readyby_db
+```
+
+> Leave `DB_PASSWORD=` empty if your MySQL root password is blank.
+> Each person has their own `.env`; it is listed in `.gitignore` and must not be pushed.
+
+```bash
+# 4. Create the database, tables and dummy data
+node setup-db.js
+```
+
+You should see:
+
+```
+schema.sql executed: readyby_db created and seeded
+```
+
+That's it: the database is ready and identical on every machine.
+
+> ⚠️ `node setup-db.js` **drops and recreates `readyby_db`** every time. Run it whenever you want a clean reset to the dummy data, but note that it erases anything you added.
+
+---
+
+## 3. Run the app
+
+```bash
+cd server
+npm start
+```
+
+Then open **http://localhost:3000** (or whichever port the server prints).
+To browse only the static screens, you can also right-click `public/login.html` and choose **Open with Live Server**.
+
+---
+
+## 4. Database
+
+Defined in `schema.sql` (project root) and loaded by `server/setup-db.js` through `runSchema()` in `server/src/config/db.js`.
+
+| Table | Purpose |
+|---|---|
+| `university_students` | University's list of enrolled students; sign-up is checked against it |
+| `users` | Students, cafeteria staff and admins (`role` column) |
+| `cafeterias` | One row per cafeteria: open/closed, busy level, opening hours, default slot limit |
+| `pickup_slots` | Bookable time windows with a capacity per slot |
+| `menu_items` | What each cafeteria cooks: price, prep time, availability |
+| `orders` | One row per order, with status and cooking/ready/collected/cancelled times |
+| `order_items` | Items in each order, with price and prep time snapshotted at order time |
+| `vouchers` | Fixed-amount codes created by admins and redeemed by students |
+| `transactions` | Ledger of every credit change (voucher, purchase, refund, cashout) |
+
+Credit rules: balance is between Rs 0 and Rs 5,000, credit is loaded only by redeeming vouchers, and credit does not expire.
+
+### Using the database in code
+
+`server/src/config/db.js` exports the connection pool:
+
+```javascript
+const { pool } = require('./config/db');   // adjust the path to your file
+
+const [rows] = await pool.query('SELECT * FROM cafeterias');
+```
+
+### Dummy data included
+
+- 4 cafeterias, 20 menu items, 16 pickup slots (today, 12:00–14:00)
+- 10 users, 12 university students (2 not enrolled, so they cannot register)
+- 6 orders covering every status (placed, preparing, ready, collected, cancelled and refunded)
+- 12 vouchers (6 redeemed, 6 unused, e.g. `RB-7K4M-9QX2`) and a full transaction ledger
+
+### Test accounts
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@readyby.edu.pk` | `Password@123` |
+| Staff — Tapal | `tapal.staff@readyby.edu.pk` | `Temp@1234` (must change on first login) |
+| Staff — Gritto | `gritto.staff@readyby.edu.pk` | `Temp@1234` (must change on first login) |
+| Staff — Sky Dhaba | `skydhaba.staff@readyby.edu.pk` | `Temp@1234` (must change on first login) |
+| Staff — Cafe 2 Go | `cafe2go.staff@readyby.edu.pk` | `Temp@1234` (must change on first login) |
+| Student | `ayesha.khan@student.edu.pk` | `Password@123` |
+| Student | `hamza.ali@student.edu.pk` | `Password@123` |
+| Student | `sara.ahmed@student.edu.pk` | `Password@123` |
+| Student | `zainab.raza@student.edu.pk` | `Password@123` |
+| Student | `omar.siddiqui@student.edu.pk` | `Password@123` |
+
+These are development-only accounts. Do not reuse these passwords anywhere real.
+
+---
+
+## 5. Troubleshooting
+
+| Message | Cause and fix |
+|---|---|
+| `connect ECONNREFUSED` | MySQL isn't running. Start the MySQL service (or XAMPP's MySQL), then retry. |
+| `Access denied for user 'root'` | Wrong `DB_USER` / `DB_PASSWORD` in `server/.env`. |
+| `Cannot find module 'mysql2'` or `'dotenv'` | Run `npm install` inside the `server` folder. |
+| `runSchema is not a function` | `server/src/config/db.js` is an old copy. Pull the latest code. |
+| `ENOENT ... schema.sql` | `schema.sql` must be in the project root, next to the `server` folder. |
+| `No database selected` | The pool in `db.js` needs `database: process.env.DB_NAME \|\| 'readyby_db'`. Run `node setup-db.js` once first so the database exists. |
+| `mysql: command not found` | Not a problem. Use `node setup-db.js` instead of the `mysql` command. |
+
+---
+
+## 6. Project structure
+
+```
+Ready_by_web_dev_proj/
+├── public/                  Static screens (login, home, menu, checkout, tracking,
+│                            orders, balance, staff-*, admin-*)
+├── schema.sql               Database schema + dummy data
+├── server/
+│   ├── setup-db.js          Runs schema.sql (node setup-db.js)
+│   ├── .env.example         Template for your own .env
+│   └── src/
+│       ├── config/db.js     MySQL pool, connectDB(), runSchema()
+│       ├── controllers/
+│       ├── middleware/
+│       ├── models/
+│       ├── routes/
+│       ├── app.js
+│       └── index.js
+└── README.md
+```
+
+## 7. Screens
+
+- `login.html`: login with one-click role switcher (Student, Staff, Admin, Temp Password)
+- `reset-password.html`: first-login temporary password reset
+- `home.html`: student home with **Tapal**, **Gritto**, **Sky Dhaba** and **Cafe 2 Go** and a *Fastest right now* filter
+- `menu.html`: cafeteria menu, search and cart
+- `checkout.html`: pickup slots, queue-aware ready estimate, balance deduction
+- `tracking.html`: 4-stage progress tracker and Cancel & Refund
+- `orders.html`: order history with status filters and Reorder
+- `balance.html`: wallet balance, voucher redemption and transaction history
+- `staff-dashboard.html`: incoming order queue with Mark Ready / Mark Collected
+- `staff-menu.html`: item availability, price/prep-time editor, Normal / Busy / Very busy status
+- `staff-stats.html`: daily summary and peak-hour chart
+- `admin-vouchers.html`: voucher generator and redemption table
+- `admin-staff.html`: staff account creation with temporary password
