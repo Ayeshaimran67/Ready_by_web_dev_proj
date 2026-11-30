@@ -54,19 +54,28 @@ DB_NAME=readyby_db
 > Each person has their own `.env`; it is listed in `.gitignore` and must not be pushed.
 
 ```bash
-# 4. Create the database, tables and dummy data
+# 4. Create the database and tables, then load the dummy data
 node setup-db.js
 ```
 
 You should see:
 
 ```
-schema.sql executed: readyby_db created and seeded
+schema.sql executed: readyby_db and tables created
+seed.sql executed: dummy data loaded
 ```
 
 That's it: the database is ready and identical on every machine.
 
-> ⚠️ `node setup-db.js` **drops and recreates `readyby_db`** every time. Run it whenever you want a clean reset to the dummy data, but note that it erases anything you added.
+The setup is split into two files, so you can run each part on its own:
+
+| Command | What it does |
+|---|---|
+| `node setup-db.js` | Runs both: creates the tables, then loads the dummy data |
+| `node setup-db.js schema` | Creates the database and tables only (no data) |
+| `node setup-db.js seed` | Empties the tables and reloads the dummy data only |
+
+> ⚠️ `schema` **drops and recreates `readyby_db`**, erasing everything. `seed` empties every table and reloads the dummy data, so it also erases anything you added. Both are safe to re-run for a clean reset.
 
 ---
 
@@ -84,7 +93,7 @@ To browse only the static screens, you can also right-click `public/login.html` 
 
 ## 4. Database
 
-Defined in `schema.sql` (project root) and loaded by `server/setup-db.js` through `runSchema()` in `server/src/config/db.js`.
+Tables are defined in `schema.sql` and the dummy data is in `seed.sql` (both in the project root). `server/setup-db.js` loads them through `runSchema()` and `runSeed()` in `server/src/config/db.js`.
 
 | Table | Purpose |
 |---|---|
@@ -110,7 +119,7 @@ const { pool } = require('./config/db');   // adjust the path to your file
 const [rows] = await pool.query('SELECT * FROM cafeterias');
 ```
 
-### Dummy data included
+### Dummy data included (`seed.sql`)
 
 - 4 cafeterias, 20 menu items, 16 pickup slots (today, 12:00–14:00)
 - 10 users, 12 university students (2 not enrolled, so they cannot register)
@@ -143,8 +152,9 @@ These are development-only accounts. Do not reuse these passwords anywhere real.
 | `connect ECONNREFUSED` | MySQL isn't running. Start the MySQL service (or XAMPP's MySQL), then retry. |
 | `Access denied for user 'root'` | Wrong `DB_USER` / `DB_PASSWORD` in `server/.env`. |
 | `Cannot find module 'mysql2'` or `'dotenv'` | Run `npm install` inside the `server` folder. |
-| `runSchema is not a function` | `server/src/config/db.js` is an old copy. Pull the latest code. |
-| `ENOENT ... schema.sql` | `schema.sql` must be in the project root, next to the `server` folder. |
+| `runSchema` or `runSeed is not a function` | `server/src/config/db.js` is an old copy. Pull the latest code. |
+| `ENOENT ... schema.sql` or `seed.sql` | Both files must be in the project root, next to the `server` folder. |
+| `Table ... doesn't exist` when seeding | Run `node setup-db.js schema` first (or just `node setup-db.js`). |
 | `No database selected` | The pool in `db.js` needs `database: process.env.DB_NAME \|\| 'readyby_db'`. Run `node setup-db.js` once first so the database exists. |
 | `mysql: command not found` | Not a problem. Use `node setup-db.js` instead of the `mysql` command. |
 
@@ -156,12 +166,13 @@ These are development-only accounts. Do not reuse these passwords anywhere real.
 Ready_by_web_dev_proj/
 ├── public/                  Static screens (login, home, menu, checkout, tracking,
 │                            orders, balance, staff-*, admin-*)
-├── schema.sql               Database schema + dummy data
+├── schema.sql               Database + tables (drops and recreates readyby_db)
+├── seed.sql                 Dummy data (re-runnable)
 ├── server/
-│   ├── setup-db.js          Runs schema.sql (node setup-db.js)
+│   ├── setup-db.js          Runs schema.sql and seed.sql (node setup-db.js [schema|seed])
 │   ├── .env.example         Template for your own .env
 │   └── src/
-│       ├── config/db.js     MySQL pool, connectDB(), runSchema()
+│       ├── config/db.js     MySQL pool, connectDB(), runSchema(), runSeed()
 │       ├── controllers/
 │       ├── middleware/
 │       ├── models/
