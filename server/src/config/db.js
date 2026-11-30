@@ -12,8 +12,7 @@ const connectionSettings = {
 const pool = mysql.createPool({
   ...connectionSettings,
   // no database selected here, so it can connect before readyby_db exists
-  // (after running the schema, add:  
-  database: process.env.DB_NAME || 'readyby_db',
+  // (after running the setup, add:  database: process.env.DB_NAME || 'readyby_db',)
   waitForConnections: true,
   connectionLimit: 10,
   decimalNumbers: true,
@@ -31,19 +30,35 @@ async function connectDB() {
   }
 }
 
-// Runs schema.sql (drops, recreates and seeds readyby_db).
-// schema.sql lives in the project root, three folders up from here.
-// Uses its own one-off connection because the file holds many statements.
-async function runSchema(file = path.join(__dirname, '..', '..', '..', 'schema.sql')) {
+// schema.sql and seed.sql live in the project root, three folders up from here.
+const ROOT = path.join(__dirname, '..', '..', '..');
+const SCHEMA_FILE = path.join(ROOT, 'schema.sql');
+const SEED_FILE = path.join(ROOT, 'seed.sql');
+
+// Runs one .sql file on its own one-off connection, because the files hold
+// many statements and the pool does not allow that.
+async function runSqlFile(file) {
   const conn = await mysql.createConnection({ ...connectionSettings, multipleStatements: true });
   try {
     await conn.query(fs.readFileSync(file, 'utf8'));
-    console.log('schema.sql executed: readyby_db created and seeded');
   } finally {
     await conn.end();
   }
 }
 
+// Drops and recreates readyby_db and its tables (erases all data).
+async function runSchema(file = SCHEMA_FILE) {
+  await runSqlFile(file);
+  console.log('schema.sql executed: readyby_db and tables created');
+}
+
+// Empties the tables and loads the dummy data (needs the schema first).
+async function runSeed(file = SEED_FILE) {
+  await runSqlFile(file);
+  console.log('seed.sql executed: dummy data loaded');
+}
+
 module.exports = connectDB;
 module.exports.pool = pool;
 module.exports.runSchema = runSchema;
+module.exports.runSeed = runSeed;
