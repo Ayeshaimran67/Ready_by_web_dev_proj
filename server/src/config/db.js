@@ -2,16 +2,20 @@ const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
 
+const isRemote = process.env.DB_HOST && process.env.DB_HOST !== 'localhost' && process.env.DB_HOST !== '127.0.0.1';
+
 const connectionSettings = {
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
+  timezone: '+05:00',
+  ...(isRemote ? { ssl: { rejectUnauthorized: false } } : {}),
 };
 
 const pool = mysql.createPool({
   ...connectionSettings,
-  database: process.env.DB_NAME || 'readyby_db',   // <-- add this
+  database: process.env.DB_NAME || 'readyby_db',
   waitForConnections: true,
   connectionLimit: 10,
   decimalNumbers: true,
@@ -20,6 +24,7 @@ const pool = mysql.createPool({
 async function connectDB() {
   try {
     const conn = await pool.getConnection();
+    await conn.query("SET time_zone = '+05:00'");
     await conn.ping();
     conn.release();
     console.log('MySQL connected');
@@ -60,6 +65,7 @@ async function runSeed(file = SEED_FILE) {
 async function withTransaction(fn) {
   const conn = await pool.getConnection();
   try {
+    await conn.query("SET time_zone = '+05:00'");
     await conn.beginTransaction();
     const result = await fn(conn);
     await conn.commit();
@@ -71,6 +77,7 @@ async function withTransaction(fn) {
     conn.release();
   }
 }
+
 module.exports = connectDB;
 module.exports.pool = pool;
 module.exports.withTransaction = withTransaction;
