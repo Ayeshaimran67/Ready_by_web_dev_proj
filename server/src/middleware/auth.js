@@ -21,4 +21,5 @@ function requireAuth(roles = []) {
   };
 }
 
+
 module.exports = { requireAuth, wrap, fail };

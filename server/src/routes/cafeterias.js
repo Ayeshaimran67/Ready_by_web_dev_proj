@@ -6,30 +6,45 @@ const router = express.Router();
 router.use(requireAuth());
 
 const EXTRA_WAIT = { normal: 0, busy: 5, very_busy: 10 };
-const fmt = (t) => {                       // '10:00:00' -> '10:00 AM'
+const fmt = (t) => {
   const [h, m] = t.split(':').map(Number);
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
 };
 
-// Creates today's 30-minute slots (opening to closing time) if they don't exist yet
+// Creates today's 15-minute slots from (opens_at + 20m) up to (closes_at - 15m)
 async function ensureTodaySlots(cafeteriaId) {
   const [[c]] = await pool.query(
-    'SELECT opens_at, closes_at, default_slot_limit FROM cafeterias WHERE cafeteria_id = ?', [cafeteriaId]);
+    'SELECT opens_at, closes_at, default_slot_limit FROM cafeterias WHERE cafeteria_id = ?',
+    [cafeteriaId]
+  );
   if (!c) return;
+
   const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
   const toTime = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
+
+  const firstMin = toMin(c.opens_at) + 20; // opening time + 20 mins
+  const lastMin = toMin(c.closes_at) - 15; // 15 mins before closing time
+
   const rows = [];
-  for (let m = toMin(c.opens_at); m + 30 <= toMin(c.closes_at); m += 30) rows.push([m, m + 30]);
+  for (let m = firstMin; m <= lastMin; m += 15) {
+    rows.push([m, m + 15]);
+  }
   if (!rows.length) return;
+
   const placeholders = rows.map(() => '(?, TIMESTAMP(CURDATE(), ?), TIMESTAMP(CURDATE(), ?), ?)').join(', ');
-  const params = rows.flatMap(([a, b]) => [cafeteriaId, toTime(a), toTime(b), c.default_slot_limit]);
+  const params = rows.flatMap(([a, b]) => [cafeteriaId, toTime(a), toTime(b), c.default_slot_limit || 10]);
+
   await pool.query(
-    `INSERT IGNORE INTO pickup_slots (cafeteria_id, slot_start, slot_end, capacity) VALUES ${placeholders}`, params);
+    `INSERT IGNORE INTO pickup_slots (cafeteria_id, slot_start, slot_end, capacity) VALUES ${placeholders}`,
+    params
+  );
 }
 
 async function getCafes(id) {
   const [rows] = await pool.query(`
-    SELECT c.cafeteria_id AS id, c.name, c.location, c.is_open, c.busy_level, c.opens_at,
+    SELECT c.cafeteria_id AS id, c.name, c.location,
+      (c.is_open = 1 AND CURTIME() BETWEEN c.opens_at AND c.closes_at) AS is_open,
+      c.busy_level, c.opens_at,
       (SELECT COUNT(*) FROM orders o WHERE o.cafeteria_id = c.cafeteria_id
          AND o.status IN ('placed','preparing')) AS queue_count,
       (SELECT COALESCE(ROUND(AVG(m.prep_time_min)), 10) FROM menu_items m
@@ -42,11 +57,12 @@ async function getCafes(id) {
   return rows.map((r) => ({
     id: r.id, name: r.name, location: r.location,
     isOpen: !!r.is_open, kitchenStatus: r.busy_level,
-    baseWait: Number(r.base_wait), extraWait: EXTRA_WAIT[r.busy_level],
-    nextSlot: r.next_slot || '–', queueCount: r.queue_count,
+    baseWait: Number(r.base_wait), extraWait: EXTRA_WAIT[r.busy_level] || 0,
+    nextSlot: r.next_slot ? r.next_slot.trim() : '–', queueCount: r.queue_count,
     opensAt: `Opens at ${fmt(r.opens_at)}`,
   }));
 }
+
 
 router.get('/', wrap(async (req, res) => {
   const [ids] = await pool.query('SELECT cafeteria_id FROM cafeterias');
@@ -68,19 +84,45 @@ router.get('/:id/menu', wrap(async (req, res) => {
   res.json(rows.map((r) => ({ ...r, is_available: !!r.is_available })));
 }));
 
-//?prep=12 -> also returns the "cooking starts" time for that prep time
+// GET /api/cafeterias/:id/slots?prep=10
 router.get('/:id/slots', wrap(async (req, res) => {
-  await ensureTodaySlots(req.params.id);
-  const prep = Number(req.query.prep) || 0;
-  const [rows] = await pool.query(`
-    SELECT slot_id,
-      DATE_FORMAT(slot_start, '%l:%i %p') AS slot,
-      DATE_FORMAT(slot_start, '%l:%i %p') AS ready,
-      DATE_FORMAT(DATE_SUB(slot_start, INTERVAL ? MINUTE), '%l:%i %p') AS cook,
-      (booked_count >= capacity) AS is_full
-    FROM pickup_slots WHERE cafeteria_id = ? AND slot_start > NOW()
-    ORDER BY slot_start`, [prep, req.params.id]);
-  res.json(rows.map((r) => ({ ...r, is_full: !!r.is_full })));
+  const cafeId = Number(req.params.id);
+  const prep = Math.max(0, Number(req.query.prep) || 0);
+
+  const [[cafe]] = await pool.query(
+    'SELECT cafeteria_id, busy_level FROM cafeterias WHERE cafeteria_id = ?',
+    [cafeId]
+  );
+  if (!cafe) throw fail(404, 'Cafeteria not found');
+
+  await ensureTodaySlots(cafeId);
+
+  const extraWait = EXTRA_WAIT[cafe.busy_level] || 0;
+  const minLeadMins = prep + extraWait;
+
+  const [slots] = await pool.query(
+    `SELECT
+       slot_id,
+       DATE_FORMAT(slot_start, '%l:%i %p') AS slot,
+       DATE_FORMAT(slot_start, '%l:%i %p') AS ready,
+       DATE_FORMAT(DATE_SUB(slot_start, INTERVAL ? MINUTE), '%l:%i %p') AS cook,
+       (booked_count >= capacity) AS is_full
+     FROM pickup_slots
+     WHERE cafeteria_id = ?
+       AND DATE(slot_start) = CURDATE()
+       AND slot_start >= DATE_ADD(NOW(), INTERVAL ? MINUTE)
+     ORDER BY slot_start ASC
+     LIMIT 5`,
+    [prep, cafeId, minLeadMins]
+  );
+
+  res.json(slots.map((s) => ({
+    ...s,
+    slot: s.slot.trim(),
+    ready: s.ready.trim(),
+    cook: s.cook.trim(),
+    is_full: Boolean(s.is_full),
+  })));
 }));
 
 module.exports = router;

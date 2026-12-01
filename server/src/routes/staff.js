@@ -90,20 +90,32 @@ router.post('/menu/:itemId', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+const DEFAULT_DISH_IMAGE = 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80';
+
 router.post('/menu', wrap(async (req, res) => {
   const name = String(req.body.name || '').trim();
   const description = String(req.body.description || '').trim() || null;
   const price = Number(req.body.price);
   const prep = Number(req.body.prep_time_mins);
+  const image_url = String(req.body.image_url || '').trim() || DEFAULT_DISH_IMAGE;
+
   if (!name) throw fail(400, 'Enter a dish name');
   if (!(price >= 0)) throw fail(400, 'Enter a valid price');
   if (!Number.isInteger(prep) || prep < 1) throw fail(400, 'Enter a valid prep time');
 
   const [r] = await pool.query(
-    `INSERT INTO menu_items (cafeteria_id, name, description, price, prep_time_min, is_available)
-     VALUES (?, ?, ?, ?, ?, 1)`,
-    [req.user.cafeteria_id, name, description, price, prep]);
-  res.status(201).json({ item_id: r.insertId, name, price, prep_time_mins: prep, is_available: true });
+    `INSERT INTO menu_items (cafeteria_id, name, description, price, prep_time_min, image_url, is_available)
+     VALUES (?, ?, ?, ?, ?, ?, 1)`,
+    [req.user.cafeteria_id, name, description, price, prep, image_url]);
+
+  res.status(201).json({
+    item_id: r.insertId,
+    name,
+    price,
+    prep_time_mins: prep,
+    image_url,
+    is_available: true
+  });
 }));
 
 module.exports = router;
