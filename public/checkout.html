@@ -120,15 +120,9 @@
       document.getElementById('payAfterBalance').textContent = `Rs ${after}`;
     }
 
-    // Pickup slots from the database
+    // Pickup slots from the database (auto-refreshes every 30s in real time)
     let selectedSlot = null;
     const grid = document.getElementById('slotGrid');
-    const slots = await ReadyByStore.api(`/cafeterias/${payload.cafeteria_id}/slots?prep=${maxPrep}`);
-    grid.innerHTML = slots.map(s => s.is_full
-      ? `<button type="button" class="time-slot-btn" disabled>${s.slot} (Full)</button>`
-      : `<button type="button" class="time-slot-btn" data-id="${s.slot_id}" data-slot="${s.slot}" data-ready="${s.ready}" data-cook="${s.cook}">${s.slot}</button>`
-    ).join('');
-    if (!slots.length) grid.innerHTML = '<p class="helper-note">No pickup slots left today.</p>';
 
     function pick(btn) {
       grid.querySelectorAll('.time-slot-btn').forEach(b => b.classList.remove('active'));
@@ -137,18 +131,48 @@
       document.getElementById('slotInfoBox').hidden = false;
       document.getElementById('readyByText').textContent = `Ready by ${selectedSlot.ready}`;
       document.getElementById('cookingStartText').textContent = `Cooking starts around ${selectedSlot.cook}, so your food is fresh when you arrive.`;
+      if (after >= 0) payBtn.disabled = false;
     }
-    grid.querySelectorAll('.time-slot-btn:not(:disabled)').forEach(b => b.addEventListener('click', () => pick(b)));
-    const first = grid.querySelector('.time-slot-btn:not(:disabled)');
-    if (first) {
-      pick(first);
-    } else {
-      document.getElementById('slotInfoBox').hidden = true;
-      payBtn.disabled = true;
+
+    async function refreshSlots() {
+      const prevId = selectedSlot ? selectedSlot.id : null;
+      const slots = await ReadyByStore.api(`/cafeterias/${payload.cafeteria_id}/slots?prep=${maxPrep}`);
+
+      grid.innerHTML = slots.map(s => s.is_full
+        ? `<button type="button" class="time-slot-btn" disabled>${s.slot} (Full)</button>`
+        : `<button type="button" class="time-slot-btn" data-id="${s.slot_id}" data-slot="${s.slot}" data-ready="${s.ready}" data-cook="${s.cook}">${s.slot}</button>`
+      ).join('');
+
+      if (!slots.length) {
+        selectedSlot = null;
+        grid.innerHTML = '<p class="helper-note">No pickup slots left today.</p>';
+        document.getElementById('slotInfoBox').hidden = true;
+        payBtn.disabled = true;
+        return;
+      }
+
+      grid.querySelectorAll('.time-slot-btn:not(:disabled)').forEach(b => b.addEventListener('click', () => pick(b)));
+
+      // Keep previous choice if still available; otherwise auto-select the earliest open slot
+      const target = (prevId && grid.querySelector(`.time-slot-btn[data-id="${prevId}"]:not(:disabled)`))
+        || grid.querySelector('.time-slot-btn:not(:disabled)');
+
+      if (target) {
+        pick(target);
+      } else {
+        selectedSlot = null;
+        document.getElementById('slotInfoBox').hidden = true;
+        payBtn.disabled = true;
+      }
     }
+
+    await refreshSlots();
+    const slotTimer = setInterval(refreshSlots, 30000);
+    window.addEventListener('beforeunload', () => clearInterval(slotTimer));
 
     payBtn.addEventListener('click', async () => {
       if (after < 0 || !selectedSlot) return;
+      clearInterval(slotTimer);
       payBtn.disabled = true;
       try {
         const order = await ReadyByStore.api('/orders', {
