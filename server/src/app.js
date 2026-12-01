@@ -9,9 +9,10 @@ app.use(morgan('dev'));
 app.use('/api/health', require('./routes/health'));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/cafeterias', require('./routes/cafeterias'));
-app.use('/api/orders', require('./routes/orders'));
+app.use('/api/orders', require('./routes/order'));
 app.use('/api/wallet', require('./routes/wallet'));
 app.use('/api/staff', require('./routes/staff'));
+app.use('/api/admin', require('./routes/admin'));
 app.use('/api', (req, res) => res.status(404).json({ message: 'Route not found' }));
 
 // Serve your HTML pages from the same server (so no CORS needed)

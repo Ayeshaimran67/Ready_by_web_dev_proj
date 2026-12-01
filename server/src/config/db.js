@@ -71,8 +71,8 @@ async function withTransaction(fn) {
     conn.release();
   }
 }
-module.exports.withTransaction = withTransaction;
 module.exports = connectDB;
 module.exports.pool = pool;
+module.exports.withTransaction = withTransaction;
 module.exports.runSchema = runSchema;
 module.exports.runSeed = runSeed;

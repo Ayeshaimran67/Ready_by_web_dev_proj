@@ -68,7 +68,7 @@ router.get('/:id/menu', wrap(async (req, res) => {
   res.json(rows.map((r) => ({ ...r, is_available: !!r.is_available })));
 }));
 
-// ?prep=12 -> also returns the "cooking starts" time for that prep time
+//?prep=12 -> also returns the "cooking starts" time for that prep time
 router.get('/:id/slots', wrap(async (req, res) => {
   await ensureTodaySlots(req.params.id);
   const prep = Number(req.query.prep) || 0;

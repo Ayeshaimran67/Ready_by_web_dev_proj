@@ -32,6 +32,12 @@ router.get('/', wrap(async (req, res) => {
 
 router.get('/:id', wrap(async (req, res) => {
   const [order] = await loadOrders('o.order_id = ? AND o.student_id = ?', [req.params.id, req.user.user_id]);
+  // Inside GET /:id in server/src/routes/order.js, right before selecting the order:
+  await pool.query(
+    `UPDATE orders SET status = 'preparing' 
+    WHERE order_id = ? AND student_id = ? AND status = 'placed' AND start_cooking_at <= NOW()`,
+  [req.params.id, req.user.user_id]
+);
   if (!order) throw fail(404, 'Order not found');
   res.json(order);
 }));
@@ -114,6 +120,20 @@ router.post('/:id/cancel', wrap(async (req, res) => {
     return after;
   });
   res.json({ balance });
+}));
+//
+// POST /api/orders/:id/demo-start-cooking — simulates clock reaching start_cooking_at (placed -> preparing only)
+router.post('/:id/demo-start-cooking', wrap(async (req, res) => {
+  const [r] = await pool.query(
+    `UPDATE orders 
+     SET status = 'preparing', start_cooking_at = NOW() 
+     WHERE order_id = ? AND student_id = ? AND status = 'placed'`,
+    [req.params.id, req.user.user_id]
+  );
+  if (!r.affectedRows) {
+    throw fail(400, 'Order has already started cooking or cannot be advanced');
+  }
+  res.json({ ok: true, status: 'preparing' });
 }));
 
 module.exports = router;
