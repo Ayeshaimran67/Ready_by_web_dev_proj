@@ -21,6 +21,10 @@ const pool = mysql.createPool({
   decimalNumbers: true,
 });
 
+pool.on('connection', (conn) => {
+  conn.query("SET time_zone = '+05:00'");
+});
+
 async function connectDB() {
   try {
     const conn = await pool.getConnection();
