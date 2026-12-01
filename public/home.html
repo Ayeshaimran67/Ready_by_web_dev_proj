@@ -88,21 +88,29 @@
 
   <script src="js/store.js"></script>
   <script>
-    ReadyByStore.syncHeader();
-    const state = ReadyByStore.getState();
-    document.getElementById('welcomeHeading').textContent = `Welcome back, ${state.user.full_name.split(' ')[0]}!`;
+    let cafeterias = [];
 
-    const openCafes = state.cafeterias.filter(c => c.isOpen);
-    document.getElementById('statActiveCount').textContent = openCafes.length;
-    document.getElementById('statQueueCount').textContent = openCafes.reduce((s, c) => s + c.queueCount, 0);
-    if (openCafes.length > 0) {
-      const fastest = [...openCafes].sort((a, b) => (a.baseWait + a.extraWait) - (b.baseWait + b.extraWait))[0];
-      document.getElementById('statFastestTime').textContent = `${fastest.baseWait + fastest.extraWait} min`;
-      document.getElementById('statFastestName').textContent = fastest.name;
+    async function startHome() {
+      const me = await ReadyByStore.syncHeader();
+      document.querySelector('.avatar-circle').textContent = (me.name || 'S').trim()[0].toUpperCase();
+      document.getElementById('welcomeHeading').textContent = `Welcome back, ${me.name.split(' ')[0]}!`;
+
+      cafeterias = await ReadyByStore.api('/cafeterias');
+      cafeterias.forEach(c => { c.image = ReadyByStore.cafeImage(c.name); });
+
+      const openCafes = cafeterias.filter(c => c.isOpen);
+      document.getElementById('statActiveCount').textContent = openCafes.length;
+      document.getElementById('statQueueCount').textContent = openCafes.reduce((s, c) => s + c.queueCount, 0);
+      if (openCafes.length > 0) {
+        const fastest = [...openCafes].sort((a, b) => (a.baseWait + a.extraWait) - (b.baseWait + b.extraWait))[0];
+        document.getElementById('statFastestTime').textContent = `${fastest.baseWait + fastest.extraWait} min`;
+        document.getElementById('statFastestName').textContent = fastest.name;
+      }
+      renderCafeterias('all');
     }
 
     function renderCafeterias(mode = 'all') {
-      let list = [...state.cafeterias];
+      let list = [...cafeterias];
       if (mode === 'fastest') {
         list = list.filter(c => c.isOpen).sort((a, b) => (a.baseWait + a.extraWait) - (b.baseWait + b.extraWait));
       }
@@ -147,7 +155,7 @@
       });
     });
 
-    renderCafeterias('all');
+    startHome();
   </script>
 </body>
 </html>

@@ -19,7 +19,7 @@
         </nav>
       </div>
       <div class="nav-right">
-        <a href="balance.html" class="balance-chip" id="headerBalance">Balance: Rs 290</a>
+        <a href="balance.html" class="balance-chip" id="headerBalance">Balance</a>
         <span class="live-indicator"><span class="live-dot"></span> Live</span>
       </div>
     </div>
@@ -30,10 +30,10 @@
       <a href="orders.html" class="back-btn">←</a>
       <div>
         <div style="display:flex;align-items:center;gap:10px;">
-          <h1 class="page-title" id="orderHeading">Order #1042</h1>
+          <h1 class="page-title" id="orderHeading">Loading order...</h1>
           <span class="badge-pill cancelled" id="cancelledBadge" hidden>Cancelled</span>
         </div>
-        <p class="page-subtitle" id="orderSub">Tapal Cafeteria • Campus pickup</p>
+        <p class="page-subtitle" id="orderSub">Campus pickup</p>
       </div>
     </div>
 
@@ -47,7 +47,7 @@
           <!-- Ready Banner (shown when status === 'ready') -->
           <div class="ready-ticket-banner" id="readyTicketBanner" hidden style="margin-top:16px;">
             <small style="font-weight:700;color:#059669;letter-spacing:1px;">YOUR ORDER NUMBER</small>
-            <h2 id="bigOrderNumber">#1042</h2>
+            <h2 id="bigOrderNumber"></h2>
             <p style="color:#059669;font-weight:600;font-size:14px;">Collect at the pickup counter</p>
           </div>
 
@@ -61,15 +61,15 @@
           <div class="tracking-meta-grid">
             <div class="meta-box">
               <small>Pickup time:</small>
-              <strong id="metaPickup">1:15 PM</strong>
+              <strong id="metaPickup">--</strong>
             </div>
             <div class="meta-box">
               <small>Estimated ready:</small>
-              <strong id="metaReady">1:12 PM</strong>
+              <strong id="metaReady">--</strong>
             </div>
             <div class="meta-box green-box">
               <small>Status:</small>
-              <strong id="metaStatus">Waiting to start - cooking begins at 1:04 PM</strong>
+              <strong id="metaStatus">Checking status...</strong>
             </div>
           </div>
         </section>
@@ -80,15 +80,13 @@
             <strong>Order cancelled</strong>
             <p class="helper-note" style="margin-top:4px;">This order was cancelled before kitchen preparation began.</p>
           </div>
-          <div class="success-banner" id="refundSuccessBanner">
-            Rs 560 refunded. Your balance is now Rs 850.
-          </div>
+          <div class="success-banner" id="refundSuccessBanner"></div>
           <div style="margin-top:18px;">
             <a href="home.html" class="btn-primary">Browse cafeterias</a>
           </div>
         </section>
 
-        <!-- Cancel Action Card -->
+        <!-- Cancel & Demo Start Cooking Card -->
         <section class="card" id="cancelBoxCard">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
             <div>
@@ -97,8 +95,8 @@
                 You can cancel until cooking starts. Your balance will be refunded automatically.
               </p>
             </div>
-            <button type="button" id="simulateAdvanceBtn" class="btn-secondary" title="Demo helper to advance kitchen state">
-              Demo: Advance Kitchen Stage →
+            <button type="button" id="simulateAdvanceBtn" class="btn-secondary" title="Demo helper to simulate cooking start">
+              Demo: Simulate Cooking Start →
             </button>
           </div>
         </section>
@@ -109,13 +107,13 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
             <h3 style="font-size:18px;">Order details</h3>
-            <span class="helper-note" id="detailItemCount">4 items</span>
+            <span class="helper-note" id="detailItemCount">0 items</span>
           </div>
           <div id="detailItemsList"></div>
           <div style="border-top:1px solid #E5E7EB;padding-top:14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
             <div>
               <small class="helper-note">Total paid from balance:</small>
-              <strong style="display:block;font-size:22px;" id="detailTotal">Rs 560</strong>
+              <strong style="display:block;font-size:22px;" id="detailTotal">Rs 0</strong>
             </div>
             <span class="badge-pill ready" id="paidStatusBadge">✓ Paid</span>
           </div>
@@ -127,10 +125,8 @@
   <!-- Cancel Confirmation Modal -->
   <div class="modal-backdrop" id="cancelModal" hidden>
     <div class="modal-card">
-      <h2 style="font-size:22px;" id="modalCancelTitle">Cancel order #1042?</h2>
-      <p class="helper-note" id="modalCancelDesc" style="margin-top:10px;font-size:14px;">
-        Rs 560 will be refunded to your balance. This can't be undone.
-      </p>
+      <h2 style="font-size:22px;" id="modalCancelTitle">Cancel order?</h2>
+      <p class="helper-note" id="modalCancelDesc" style="margin-top:10px;font-size:14px;"></p>
       <div class="modal-actions">
         <button type="button" id="keepOrderBtn" class="btn-primary">Keep order</button>
         <button type="button" id="confirmCancelBtn" class="btn-danger">Yes, cancel order</button>
@@ -147,30 +143,34 @@
 
   <script src="js/store.js"></script>
   <script>
-    ReadyByStore.syncHeader();
-    const state = ReadyByStore.getState();
-    const params = new URLSearchParams(window.location.search);
-    const orderId = Number(params.get('orderId')) || (state.orders[0] && state.orders[0].order_id);
-    const order = state.orders.find(o => o.order_id === orderId) || state.orders[0];
-
-    document.getElementById('orderHeading').textContent = `Order #${order.order_id}`;
-    document.getElementById('bigOrderNumber').textContent = `#${order.order_id}`;
-    document.getElementById('orderSub').textContent = `${order.cafeteria_name} • Campus pickup`;
-    document.getElementById('metaPickup').textContent = order.pickup_time;
-    document.getElementById('metaReady').textContent = order.estimated_ready;
-    document.getElementById('detailTotal').textContent = `Rs ${order.total_amount}`;
-    document.getElementById('detailItemCount').textContent = `${order.items.reduce((s, i) => s + i.qty, 0)} items`;
-    document.getElementById('detailItemsList').innerHTML = order.items.map(i => `
-      <div class="total-row"><span>${i.name} x${i.qty}</span><strong>Rs ${i.price * i.qty}</strong></div>
-    `).join('');
+    let order = null;
+    let balance = 0;
+    let pollTimer = null;
 
     const cancelBtn = document.getElementById('openCancelModalBtn');
+    const demoBtn = document.getElementById('simulateAdvanceBtn');
+
+    function fillOrder() {
+      document.getElementById('orderHeading').textContent = `Order #${order.order_number}`;
+      document.getElementById('bigOrderNumber').textContent = `#${order.order_number}`;
+      document.getElementById('orderSub').textContent = `${order.cafeteria_name} • Campus pickup`;
+      document.getElementById('metaPickup').textContent = order.pickup_time;
+      document.getElementById('metaReady').textContent = order.estimated_ready;
+      document.getElementById('detailTotal').textContent = `Rs ${order.total_amount}`;
+      document.getElementById('detailItemCount').textContent = `${order.items.reduce((s, i) => s + i.qty, 0)} items`;
+      document.getElementById('detailItemsList').innerHTML = order.items.map(i => `
+        <div class="total-row"><span>${i.name} x${i.qty}</span><strong>Rs ${i.price * i.qty}</strong></div>
+      `).join('');
+    }
 
     function renderStage() {
       const s = order.status;
       ['step1', 'step2', 'step3', 'step4'].forEach(id => {
         document.getElementById(id).classList.remove('active', 'done');
       });
+
+      // Demo button ONLY allows transitioning 'placed' -> 'preparing'
+      demoBtn.hidden = (s !== 'placed');
 
       if (s === 'cancelled') {
         document.getElementById('activeProgressCard').hidden = true;
@@ -179,7 +179,8 @@
         document.getElementById('cancelledBadge').hidden = false;
         document.getElementById('paidStatusBadge').textContent = 'Refunded';
         document.getElementById('paidStatusBadge').className = 'badge-pill cancelled';
-        document.getElementById('refundSuccessBanner').textContent = `Rs ${order.total_amount} refunded. Your balance is now Rs ${state.user.balance}.`;
+        document.getElementById('refundSuccessBanner').textContent = `Rs ${order.total_amount} refunded. Your balance is now Rs ${balance}.`;
+        if (pollTimer) clearInterval(pollTimer);
         return;
       }
 
@@ -193,7 +194,7 @@
         document.getElementById('step1').classList.add('done');
         document.getElementById('step2').classList.add('active');
         document.getElementById('stageHeadline').textContent = 'Preparing your order';
-        document.getElementById('stageSubtext').textContent = `The ${order.cafeteria_name} kitchen is cooking your food fresh.`;
+        document.getElementById('stageSubtext').textContent = `The ${order.cafeteria_name} kitchen is cooking your food fresh. Waiting for staff to mark Ready.`;
         document.getElementById('metaStatus').textContent = 'Cooking in progress';
         cancelBtn.disabled = true;
         document.getElementById('cancelNote').textContent = "Cooking has started, so this order can't be cancelled.";
@@ -208,25 +209,33 @@
         document.getElementById('cancelBoxCard').hidden = true;
       } else if (s === 'collected') {
         ['step1', 'step2', 'step3', 'step4'].forEach(id => document.getElementById(id).classList.add('done'));
+        document.getElementById('readyTicketBanner').hidden = true;
         document.getElementById('stageHeadline').textContent = 'Order collected';
         document.getElementById('stageSubtext').textContent = 'Enjoy your meal!';
         document.getElementById('metaStatus').textContent = 'Collected';
         document.getElementById('cancelBoxCard').hidden = true;
+        if (pollTimer) clearInterval(pollTimer);
       }
     }
 
-    // Demo helper button to advance stage (Placed -> Preparing -> Ready)
-    document.getElementById('simulateAdvanceBtn').addEventListener('click', () => {
-      if (order.status === 'placed') order.status = 'preparing';
-      else if (order.status === 'preparing') order.status = 'ready';
-      else if (order.status === 'ready') order.status = 'collected';
-      ReadyByStore.saveState(state);
-      renderStage();
+    // Demo helper: simulates clock reaching start_cooking_at (Placed -> Preparing ONLY)
+    demoBtn.addEventListener('click', async () => {
+      if (order.status !== 'placed') return;
+      demoBtn.disabled = true;
+      try {
+        await ReadyByStore.api(`/orders/${order.order_id}/demo-start-cooking`, { method: 'POST' });
+        order.status = 'preparing';
+        renderStage();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        demoBtn.disabled = false;
+      }
     });
 
     // Cancel modal wiring
     cancelBtn.addEventListener('click', () => {
-      document.getElementById('modalCancelTitle').textContent = `Cancel order #${order.order_id}?`;
+      document.getElementById('modalCancelTitle').textContent = `Cancel order #${order.order_number}?`;
       document.getElementById('modalCancelDesc').textContent = `Rs ${order.total_amount} will be refunded to your balance. This can't be undone.`;
       document.getElementById('cancelModal').hidden = false;
     });
@@ -235,22 +244,44 @@
       document.getElementById('cancelModal').hidden = true;
     });
 
-    document.getElementById('confirmCancelBtn').addEventListener('click', () => {
-      order.status = 'cancelled';
-      state.user.balance += order.total_amount;
-      state.transactions.unshift({
-        title: `Refund for order #${order.order_id}`,
-        amount: order.total_amount,
-        date: 'Today',
-        balance_after: state.user.balance
-      });
-      ReadyByStore.saveState(state);
-      ReadyByStore.syncHeader();
-      document.getElementById('cancelModal').hidden = true;
-      renderStage();
+    document.getElementById('confirmCancelBtn').addEventListener('click', async () => {
+      try {
+        const r = await ReadyByStore.api(`/orders/${order.order_id}/cancel`, { method: 'POST' });
+        order.status = 'cancelled';
+        balance = r.balance;
+        ReadyByStore.syncHeader();
+        document.getElementById('cancelModal').hidden = true;
+        renderStage();
+      } catch (err) {
+        document.getElementById('cancelModal').hidden = true;
+        alert(err.message);
+      }
     });
 
-    renderStage();
+    async function syncLiveOrder(id) {
+      try {
+        const latest = await ReadyByStore.api(`/orders/${id}`);
+        if (!order || latest.status !== order.status) {
+          order = latest;
+          fillOrder();
+          renderStage();
+        }
+      } catch (e) {
+        if (!order) window.location.href = 'orders.html';
+      }
+    }
+
+    (async () => {
+      const me = await ReadyByStore.syncHeader();
+      balance = me.balance;
+      const id = Number(new URLSearchParams(window.location.search).get('orderId'));
+      if (!id) { window.location.href = 'orders.html'; return; }
+
+      await syncLiveOrder(id);
+      if (order && !['collected', 'cancelled'].includes(order.status)) {
+        pollTimer = setInterval(() => syncLiveOrder(id), 4000);
+      }
+    })();
   </script>
 </body>
 </html>

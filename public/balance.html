@@ -85,13 +85,19 @@
 
   <script src="js/store.js"></script>
   <script>
-    ReadyByStore.syncHeader();
-    const state = ReadyByStore.getState();
+    let balance = 0;
+    let transactions = [];
+    async function loadWallet() {
+      const w = await ReadyByStore.api('/wallet');
+      balance = w.balance;
+      transactions = w.transactions;
+      await ReadyByStore.syncHeader();
+      renderBalancePage();
+    }
 
     function renderBalancePage() {
-      document.getElementById('mainBalanceDisplay').textContent = `Rs ${state.user.balance}`;
-      ReadyByStore.syncHeader();
-      document.getElementById('txHistoryList').innerHTML = state.transactions.map(tx => `
+      document.getElementById('mainBalanceDisplay').textContent = `Rs ${balance}`;
+      document.getElementById('txHistoryList').innerHTML = transactions.map(tx => `
         <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #F3F4F6;">
           <div>
             <strong style="font-size:14px;display:block;">${tx.title}</strong>
@@ -107,48 +113,24 @@
       `).join('');
     }
 
-    document.getElementById('voucherForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const alertBox = document.getElementById('voucherAlert');
-      const code = document.getElementById('voucherCodeInput').value.trim().toUpperCase();
-      const voucher = state.vouchers.find(v => v.code === code);
-
-      alertBox.hidden = false;
-      if (!voucher) {
-        alertBox.className = 'error-banner';
-        alertBox.textContent = "This code isn't valid. Check it and try again.";
-        return;
-      }
-      if (voucher.status === 'Redeemed') {
-        alertBox.className = 'error-banner';
-        alertBox.textContent = 'This voucher code has already been redeemed.';
-        return;
-      }
-      if (state.user.balance + voucher.amount > 5000) {
-        alertBox.className = 'error-banner';
-        alertBox.textContent = 'This voucher would take your balance above Rs 5,000. Spend some credit first.';
-        return;
-      }
-
-      voucher.status = 'Redeemed';
-      voucher.redeemed_by = state.user.full_name;
-      voucher.date = 'Today';
-      state.user.balance += voucher.amount;
-      state.transactions.unshift({
-        title: 'Voucher redeemed',
-        amount: voucher.amount,
-        date: 'Today',
-        balance_after: state.user.balance
-      });
-      ReadyByStore.saveState(state);
-
+    document.getElementById('voucherForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alertBox = document.getElementById('voucherAlert');
+    const code = document.getElementById('voucherCodeInput').value.trim().toUpperCase();
+    alertBox.hidden = false;
+    try {
+      const r = await ReadyByStore.api('/wallet/redeem', { method: 'POST', body: { code } });
       alertBox.className = 'success-banner';
-      alertBox.textContent = `Rs ${voucher.amount} added to your balance. New balance: Rs ${state.user.balance}.`;
+      alertBox.textContent = `Rs ${r.amount} added to your balance. New balance: Rs ${r.balance}.`;
       document.getElementById('voucherCodeInput').value = '';
-      renderBalancePage();
-    });
+      loadWallet();
+    } catch (err) {
+      alertBox.className = 'error-banner';
+      alertBox.textContent = err.message;
+    }
+  });
 
-    renderBalancePage();
+    loadWallet();
   </script>
 </body>
 </html>

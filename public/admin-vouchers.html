@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -90,6 +90,118 @@
     });
 
     renderVouchers();
+  </script>
+</body>
+</html> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Admin Vouchers</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+        <div class="brand-logo" style="cursor: default;"><span class="logo-badge">R</span><span>ReadyBy</span></div>
+        <span class="slot-pill">Admin</span>
+        <nav class="nav-links">
+          <a href="admin-vouchers.html" class="active">Vouchers</a>
+          <a href="admin-staff.html">Staff</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <a href="login.html" class="btn-secondary" style="height:36px;">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Vouchers</h1>
+        <p class="page-subtitle">Generate vouchers and track student credit redemptions.</p>
+      </div>
+    </div>
+
+    <section class="card" style="margin-bottom:24px;">
+      <h2 style="font-size:18px;margin-bottom:14px;">Generate vouchers</h2>
+      <form id="genVoucherForm" style="display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end;">
+        <div class="form-group">
+          <label for="vAmount">Amount</label>
+          <select id="vAmount">
+            <option value="500">Rs 500</option>
+            <option value="1000">Rs 1,000</option>
+            <option value="2000">Rs 2,000</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="vQty">Quantity</label>
+          <input type="number" id="vQty" value="1" min="1" max="20" />
+        </div>
+        <button type="submit" id="genBtn" class="btn-primary" style="padding:0 24px;">Generate</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:18px;margin-bottom:14px;">All vouchers</h2>
+      <table class="data-table">
+        <thead>
+          <tr><th>Code</th><th>Amount</th><th>Status</th><th>Redeemed by</th><th>Date</th></tr>
+        </thead>
+        <tbody id="vouchersTableBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="js/store.js"></script>
+  <script>
+  (async () => {
+    async function loadVouchers() {
+      try {
+        const vouchers = await ReadyByStore.api('/admin/vouchers');
+        document.getElementById('vouchersTableBody').innerHTML = vouchers.map(v => {
+          const isUnused = v.status.toLowerCase() === 'unused';
+          return `
+            <tr>
+              <td><strong>${v.code}</strong></td>
+              <td>Rs ${v.amount}</td>
+              <td><span class="badge-pill ${isUnused ? 'ready' : 'cancelled'}">${isUnused ? 'Unused' : 'Redeemed'}</span></td>
+              <td>${v.redeemed_by || '—'}</td>
+              <td>${v.date || '—'}</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    document.getElementById('genVoucherForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('genBtn');
+      btn.disabled = true;
+      try {
+        await ReadyByStore.api('/admin/vouchers', {
+          method: 'POST',
+          body: {
+            amount: Number(document.getElementById('vAmount').value),
+            quantity: Number(document.getElementById('vQty').value) || 1
+          }
+        });
+        await loadVouchers();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    await loadVouchers();
+  })();
   </script>
 </body>
 </html>

@@ -116,7 +116,7 @@
     /* ---------- Settings ---------- */
     // false = use the sample data in js/store.js
     // true  = load the menu from the backend API (once it is running)
-    const USE_API = false;
+    const USE_API = true;
     const API_BASE = '/api';
     // Image paths are relative to this page, like css/ and js/.
     // In the database, store paths such as "images/chicken-biryani.jpg".
@@ -167,19 +167,26 @@
     }
 
     /* ---------- Loading data ---------- */
+    // async function loadData() {
+    //   if (USE_API) {
+    //     const [cafeRes, menuRes] = await Promise.all([
+    //       fetch(`${API_BASE}/cafeterias/${cafeId}`),
+    //       fetch(`${API_BASE}/cafeterias/${cafeId}/menu`)
+    //     ]);
+    //     if (!cafeRes.ok || !menuRes.ok) throw new Error('Request failed');
+    //     const menu = await menuRes.json();
+    //     return { cafe: normalizeCafe(await cafeRes.json()), items: menu.map(normalizeItem) };
+    //   }
+    //   const state = ReadyByStore.getState();
+    //   const c = state.cafeterias.find(x => x.id === cafeId) || state.cafeterias[0];
+    //   return { cafe: normalizeCafe(c), items: (state.menus[c.id] || []).map(normalizeItem) };
+    // }
     async function loadData() {
-      if (USE_API) {
-        const [cafeRes, menuRes] = await Promise.all([
-          fetch(`${API_BASE}/cafeterias/${cafeId}`),
-          fetch(`${API_BASE}/cafeterias/${cafeId}/menu`)
-        ]);
-        if (!cafeRes.ok || !menuRes.ok) throw new Error('Request failed');
-        const menu = await menuRes.json();
-        return { cafe: normalizeCafe(await cafeRes.json()), items: menu.map(normalizeItem) };
-      }
-      const state = ReadyByStore.getState();
-      const c = state.cafeterias.find(x => x.id === cafeId) || state.cafeterias[0];
-      return { cafe: normalizeCafe(c), items: (state.menus[c.id] || []).map(normalizeItem) };
+      const [cafeData, menu] = await Promise.all([
+        ReadyByStore.api(`/cafeterias/${cafeId}`),
+        ReadyByStore.api(`/cafeterias/${cafeId}/menu`)
+      ]);
+      return { cafe: normalizeCafe(cafeData), items: menu.map(normalizeItem) };
     }
 
     function showStatus(message, withRetry) {

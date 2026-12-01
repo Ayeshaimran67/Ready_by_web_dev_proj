@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Activate Student Account</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="auth-layout">
+    <section class="auth-hero">
+      <div class="brand-header">
+        <span class="brand-title">READYBY</span>
+        <span class="brand-subtitle">Campus Dining Platform</span>
+      </div>
+
+      <div class="hero-copy">
+        <h1>Activate your <span class="text-green">campus account.</span></h1>
+        <p>First-time students verify their university ID once and set a personal password to start ordering.</p>
+      </div>
+    </section>
+
+    <section class="auth-form-panel">
+      <div class="auth-card">
+        <div class="auth-heading">
+          <h2>Student Sign Up</h2>
+          <p>Verify your university details to activate your ReadyBy wallet.</p>
+        </div>
+
+        <form id="verifyForm" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="sId">Student ID</label>
+            <input type="text" id="sId" placeholder="e.g. 25K-0301" required />
+          </div>
+
+          <div class="form-group">
+            <label for="sEmail">University Email</label>
+            <input type="email" id="sEmail" placeholder="name@student.edu.pk" required />
+          </div>
+
+          <div class="form-group">
+            <label for="sDob">Date of Birth (University Verification)</label>
+            <input type="date" id="sDob" required />
+          </div>
+
+          <div id="verifyError" class="error-banner" hidden></div>
+
+          <button type="submit" id="verifyBtn" class="btn-primary">Continue</button>
+
+          <p class="helper-note" style="text-align:center;margin-top:12px;">
+            Already activated? <a href="login.html" style="color:#059669;font-weight:600;text-decoration:none;">Log in</a>
+          </p>
+
+          <!-- Quick Demo Fill for Unactivated Seeded Students -->
+          <div class="demo-accounts-box">
+            <strong>Quick Fill Unactivated Student (Demo):</strong>
+            <div class="demo-quick-btns">
+              <button type="button" class="demo-chip-btn" onclick="fillNewStudent('25K-0301', 'danish.iqbal@student.edu.pk', '2005-02-19')">Danish (25K-0301)</button>
+              <button type="button" class="demo-chip-btn" onclick="fillNewStudent('25K-0302', 'nimra.farooq@student.edu.pk', '2005-04-27')">Nimra (25K-0302)</button>
+              <button type="button" class="demo-chip-btn" onclick="fillNewStudent('22K-0201', 'usman.tariq@student.edu.pk', '2001-06-12')">Graduated (Blocked)</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Set Password Pop-Up Modal -->
+  <div class="modal-backdrop" id="setPassModal" hidden>
+    <div class="modal-card">
+      <h2 style="font-size:22px;" id="welcomeStudentTitle">Welcome!</h2>
+      <p class="helper-note" style="margin-top:6px;">Create a personal password for your ReadyBy account.</p>
+
+      <form id="createPassForm" class="auth-form" style="margin-top:16px;" novalidate>
+        <div class="form-group">
+          <label for="newPass">New Password</label>
+          <input type="password" id="newPass" placeholder="At least 6 characters" required />
+        </div>
+        <div class="form-group">
+          <label for="confirmPass">Confirm Password</label>
+          <input type="password" id="confirmPass" placeholder="Re-enter password" required />
+        </div>
+
+        <div id="passError" class="error-banner" hidden></div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="document.getElementById('setPassModal').hidden=true">Cancel</button>
+          <button type="submit" id="finishSignupBtn" class="btn-primary">Set Password & Log In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script>
+    const verifyError = document.getElementById('verifyError');
+    const passError = document.getElementById('passError');
+    let verifiedPayload = null;
+
+    function fillNewStudent(id, email, dob) {
+      document.getElementById('sId').value = id;
+      document.getElementById('sEmail').value = email;
+      document.getElementById('sDob').value = dob;
+    }
+
+    // Step 1: Verify against university_students table
+    document.getElementById('verifyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      verifyError.hidden = true;
+      const btn = document.getElementById('verifyBtn');
+      btn.disabled = true;
+
+      const student_id = document.getElementById('sId').value.trim();
+      const email = document.getElementById('sEmail').value.trim();
+      const dob = document.getElementById('sDob').value;
+
+      try {
+        const res = await fetch('/api/auth/verify-student', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ student_id, email, dob })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Verification failed');
+
+        verifiedPayload = { student_id, email, dob };
+        document.getElementById('welcomeStudentTitle').textContent = `Welcome, ${data.name}!`;
+        document.getElementById('setPassModal').hidden = false;
+      } catch (err) {
+        verifyError.textContent = err.message;
+        verifyError.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Step 2: Set personal password, save to MySQL, store JWT, and log in
+    document.getElementById('createPassForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      passError.hidden = true;
+      const p1 = document.getElementById('newPass').value;
+      const p2 = document.getElementById('confirmPass').value;
+
+      if (p1.length < 6) {
+        passError.textContent = 'Password must be at least 6 characters.';
+        passError.hidden = false;
+        return;
+      }
+      if (p1 !== p2) {
+        passError.textContent = 'Passwords do not match.';
+        passError.hidden = false;
+        return;
+      }
+
+      const btn = document.getElementById('finishSignupBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...verifiedPayload, new_password: p1 })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Sign up failed');
+
+        // Save token in localStorage matching ReadyByStore's format
+        localStorage.setItem('readyby_token', data.token);
+        window.location.href = 'home.html';
+      } catch (err) {
+        passError.textContent = err.message;
+        passError.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

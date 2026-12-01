@@ -45,28 +45,57 @@
       <p class="helper-note" id="kitchenWaitNote">Students currently see: About 12 min wait.</p>
     </section>
 
+    <section class="card" style="margin-bottom:24px;">
+      <h2 style="font-size:16px;margin-bottom:10px;">Add a new dish</h2>
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end;">
+        <div class="form-group">
+          <label for="newName">Dish name</label>
+          <input type="text" id="newName" maxlength="100" placeholder="e.g. Chicken Roll" />
+        </div>
+        <div class="form-group">
+          <label for="newPrice">Price (Rs)</label>
+          <input type="number" id="newPrice" min="0" />
+        </div>
+        <div class="form-group">
+          <label for="newPrep">Prep time (min)</label>
+          <input type="number" id="newPrep" min="1" />
+        </div>
+        <button type="button" class="btn-primary" id="addDishBtn" style="padding:0 16px;">+ Add dish</button>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label for="newDesc">Description (optional)</label>
+        <input type="text" id="newDesc" maxlength="255" />
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label for="newImageUrl">Image URL (optional)</label>
+        <input type="url" id="newImageUrl" maxlength="500" placeholder="https://... (leave blank for default dish photo)" />
+      </div>
+    </section>
+
     <div class="menu-items-grid" id="staffMenuGrid"></div>
   </main>
 
   <script src="js/store.js"></script>
   <script>
-    const state = ReadyByStore.getState();
-    const cafe = state.cafeterias[0]; // Tapal Cafeteria
-    const items = state.menus[1];
+    let cafe = null;
+    let items = [];
 
     function syncKitchenButtons() {
       document.querySelectorAll('.filter-pill').forEach(b => {
         b.classList.toggle('active', Number(b.dataset.extra) === cafe.extraWait);
       });
-      document.getElementById('kitchenWaitNote').textContent = `Students currently see: About ${cafe.baseWait + cafe.extraWait} min wait.`;
+      document.getElementById('kitchenWaitNote').textContent =
+        `Students currently see: About ${cafe.baseWait + cafe.extraWait} min wait.`;
     }
 
     document.querySelectorAll('.filter-pill').forEach(btn => {
-      btn.addEventListener('click', () => {
-        cafe.extraWait = Number(btn.dataset.extra);
-        cafe.kitchenStatus = btn.dataset.status;
-        ReadyByStore.saveState(state);
-        syncKitchenButtons();
+      btn.addEventListener('click', async () => {
+        try {
+          const r = await ReadyByStore.api('/staff/kitchen', { method: 'POST', body: { status: btn.dataset.status } });
+          cafe.extraWait = r.extraWait;
+          cafe.kitchenStatus = r.kitchenStatus;
+          syncKitchenButtons();
+        } catch (err) { alert(err.message); }
       });
     });
 
@@ -94,21 +123,62 @@
       `).join('');
     }
 
-    function toggleAvail(idx) {
-      items[idx].is_available = !items[idx].is_available;
-      ReadyByStore.saveState(state);
+    async function toggleAvail(idx) {
+      try {
+        await ReadyByStore.api(`/staff/menu/${items[idx].item_id}`, {
+          method: 'POST', body: { is_available: !items[idx].is_available }
+        });
+        items[idx].is_available = !items[idx].is_available;
+        renderStaffMenu();
+      } catch (err) { alert(err.message); }
+    }
+
+    async function saveItem(idx) {
+      const price = Number(document.getElementById(`price_${idx}`).value);
+      const prep = Number(document.getElementById(`prep_${idx}`).value);
+      try {
+        await ReadyByStore.api(`/staff/menu/${items[idx].item_id}`, {
+          method: 'POST', body: { price, prep_time_mins: prep }
+        });
+        items[idx].price = price;
+        items[idx].prep_time_mins = prep;
+        alert(`${items[idx].name} updated!`);
+      } catch (err) { alert(err.message); }
+    }
+
+    document.getElementById('addDishBtn').addEventListener('click', async () => {
+      const name = document.getElementById('newName').value.trim();
+      const description = document.getElementById('newDesc').value.trim();
+      const price = Number(document.getElementById('newPrice').value);
+      const prep = Number(document.getElementById('newPrep').value);
+      const image_url = document.getElementById('newImageUrl').value.trim();
+
+      if (!name || !(price >= 0) || !Number.isInteger(prep) || prep < 1) {
+        alert('Enter a dish name, a price and a prep time.');
+        return;
+      }
+
+      try {
+        const item = await ReadyByStore.api('/staff/menu', {
+          method: 'POST',
+          body: { name, description, price, prep_time_mins: prep, image_url }
+        });
+        items.push(item);
+        renderStaffMenu();
+        ['newName', 'newDesc', 'newPrice', 'newPrep', 'newImageUrl'].forEach(id => {
+          document.getElementById(id).value = '';
+        });
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    (async () => {
+      cafe = await ReadyByStore.syncStaffHeader();
+      items = await ReadyByStore.api('/staff/menu');
+      syncKitchenButtons();
       renderStaffMenu();
-    }
-
-    function saveItem(idx) {
-      items[idx].price = Number(document.getElementById(`price_${idx}`).value);
-      items[idx].prep_time_mins = Number(document.getElementById(`prep_${idx}`).value);
-      ReadyByStore.saveState(state);
-      alert(`${items[idx].name} updated!`);
-    }
-
-    syncKitchenButtons();
-    renderStaffMenu();
+    })();
   </script>
 </body>
 </html>

@@ -54,6 +54,9 @@
           </div>
 
           <button type="submit" class="btn-primary">Log in</button>
+          <p class="helper-note" style="text-align:center;">
+            First-time student? <a href="signup.html" style="color:#059669;font-weight:600;text-decoration:none;">Activate your account</a>
+          </p>
 
           <p class="helper-note">
             Forgot your password? Ask your cafeteria admin or the university office.
@@ -63,10 +66,9 @@
           <div class="demo-accounts-box">
             <strong>Quick Role Switch (Demo):</strong>
             <div class="demo-quick-btns">
-              <button type="button" class="demo-chip-btn" onclick="fillDemo('adina@university.edu', 'student123')">Student (Adina)</button>
-              <button type="button" class="demo-chip-btn" onclick="fillDemo('bilal@university.edu', 'staff123')">Staff (Bilal)</button>
-              <button type="button" class="demo-chip-btn" onclick="fillDemo('admin@university.edu', 'admin123')">Admin</button>
-              <button type="button" class="demo-chip-btn" onclick="fillDemo('temp@university.edu', 'temp123')">First-Time Temp Login</button>
+              <button type="button" class="demo-chip-btn" onclick="fillDemo('ayesha.khan@student.edu.pk', 'Password@123')">Student (Ayesha)</button>
+              <button type="button" class="demo-chip-btn" onclick="fillDemo('tapal.staff@readyby.edu.pk', 'Temp@1234')">Staff (Tapal, temp password)</button>
+              <button type="button" class="demo-chip-btn" onclick="fillDemo('admin@readyby.edu.pk', 'Password@123')">Admin</button>
             </div>
           </div>
         </form>
@@ -92,22 +94,20 @@
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       errorBanner.hidden = true;
-      const idVal = identifierInput.value.trim().toLowerCase();
+      const idVal = identifierInput.value.trim();
       const passVal = passwordInput.value;
-
-      if (!idVal || !passVal) {
+      if (!idVal || !passVal) { errorBanner.textContent = 'Enter your email and password'; errorBanner.hidden = false; return; }
+      try {
+        const data = await ReadyByStore.api('/auth/login', { method: 'POST', body: { identifier: idVal, password: passVal } });
+        ReadyByStore.setSession(data.token);
+        const u = data.user;
+        if (u.must_change_password) window.location.href = 'reset-password.html';
+        else if (u.role === 'admin') window.location.href = 'admin-vouchers.html';
+        else if (u.role === 'staff') window.location.href = 'staff-dashboard.html';
+        else window.location.href = 'home.html';
+      } catch (err) {
+        errorBanner.textContent = err.message;
         errorBanner.hidden = false;
-        return;
-      }
-
-      if (idVal.includes('temp')) {
-        window.location.href = 'reset-password.html';
-      } else if (idVal.includes('admin')) {
-        window.location.href = 'admin-vouchers.html';
-      } else if (idVal.includes('bilal') || idVal.includes('staff')) {
-        window.location.href = 'staff-dashboard.html';
-      } else {
-        window.location.href = 'home.html';
       }
     });
   </script>

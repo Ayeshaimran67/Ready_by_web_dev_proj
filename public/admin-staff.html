@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -123,6 +123,163 @@
     });
 
     renderStaff();
+  </script>
+</body>
+</html> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReadyBy — Admin Staff</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="nav-left">
+        <div class="brand-logo" style="cursor: default;"><span class="logo-badge">R</span><span>ReadyBy</span></div>
+        <span class="slot-pill">Admin</span>
+        <nav class="nav-links">
+          <a href="admin-vouchers.html">Vouchers</a>
+          <a href="admin-staff.html" class="active">Staff</a>
+        </nav>
+      </div>
+      <div class="nav-right">
+        <a href="login.html" class="btn-secondary" style="height:36px;">Logout</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-container">
+    <div class="page-header-row">
+      <div>
+        <h1 class="page-title">Staff</h1>
+        <p class="page-subtitle">Manage staff accounts and their assigned cafeterias.</p>
+      </div>
+    </div>
+
+    <section class="card" style="margin-bottom:24px;">
+      <h2 style="font-size:18px;margin-bottom:14px;">Add staff account</h2>
+      <form id="addStaffForm" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:14px;align-items:end;">
+        <div class="form-group">
+          <label for="sName">Name</label>
+          <input type="text" id="sName" placeholder="Enter staff name" required />
+        </div>
+        <div class="form-group">
+          <label for="sEmail">Email</label>
+          <input type="email" id="sEmail" placeholder="Enter staff email" required />
+        </div>
+        <div class="form-group">
+          <label for="sCafe">Assigned cafeteria</label>
+          <select id="sCafe"></select>
+        </div>
+        <button type="submit" id="addStaffBtn" class="btn-primary" style="padding:0 24px;">Add</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:18px;margin-bottom:14px;">Staff accounts</h2>
+      <table class="data-table">
+        <thead>
+          <tr><th>Name</th><th>Assigned cafeteria</th><th>Action</th></tr>
+        </thead>
+        <tbody id="staffTableBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- Temporary Password Modal -->
+  <div class="modal-backdrop" id="tempPassModal" hidden>
+    <div class="modal-card">
+      <h2 style="font-size:22px;" id="tempModalTitle">Staff account created</h2>
+      <p class="helper-note" id="tempModalSub" style="margin-top:8px;">Temporary password:</p>
+      <div style="background:#F3F4F6;padding:14px;border-radius:10px;margin:14px 0;text-align:center;">
+        <strong style="font-size:22px;letter-spacing:1px;" id="tempPassCode"></strong>
+      </div>
+      <p class="helper-note">Copy it now. They will set their own password at first login.</p>
+      <button type="button" class="btn-primary" style="margin-top:18px;" onclick="document.getElementById('tempPassModal').hidden=true">Done</button>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script>
+  (async () => {
+    function openModal(title, personName, code) {
+      document.getElementById('tempModalTitle').textContent = title;
+      document.getElementById('tempModalSub').textContent = `Temporary password for ${personName}:`;
+      document.getElementById('tempPassCode').textContent = code;
+      document.getElementById('tempPassModal').hidden = false;
+    }
+
+    async function loadStaff() {
+      try {
+        const { staff, cafeterias } = await ReadyByStore.api('/admin/staff');
+
+        document.getElementById('sCafe').innerHTML = cafeterias
+          .map(c => `<option value="${c.cafeteria_id}">${c.name}</option>`)
+          .join('');
+
+        document.getElementById('staffTableBody').innerHTML = staff.map(s => `
+          <tr>
+            <td><strong>${s.name}</strong><br><small class="helper-note">${s.email}</small></td>
+            <td>${s.cafeteria || 'Unassigned'}</td>
+            <td>
+              <button type="button" class="btn-secondary" style="height:34px;margin-right:6px;" onclick="resetStaffPass(${s.user_id}, '${s.name.replace(/'/g, "\\'")}')">Reset password</button>
+              <button type="button" class="btn-danger-outline" style="height:34px;" onclick="deactivateStaff(${s.user_id})">Deactivate</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    window.resetStaffPass = async (userId, name) => {
+      try {
+        const res = await ReadyByStore.api(`/admin/staff/${userId}/reset-password`, { method: 'POST' });
+        openModal('Password reset', name, res.tempPassword);
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    window.deactivateStaff = async (userId) => {
+      try {
+        await ReadyByStore.api(`/admin/staff/${userId}`, { method: 'DELETE' });
+        await loadStaff();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    document.getElementById('addStaffForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('addStaffBtn');
+      btn.disabled = true;
+      try {
+        const name = document.getElementById('sName').value.trim();
+        const res = await ReadyByStore.api('/admin/staff', {
+          method: 'POST',
+          body: {
+            name,
+            email: document.getElementById('sEmail').value.trim(),
+            cafeteria_id: Number(document.getElementById('sCafe').value)
+          }
+        });
+        e.target.reset();
+        await loadStaff();
+        openModal('Staff account created', name, res.tempPassword);
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    await loadStaff();
+  })();
   </script>
 </body>
 </html>

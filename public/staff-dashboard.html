@@ -62,31 +62,28 @@
 
   <script src="js/store.js"></script>
   <script>
-    const state = ReadyByStore.getState();
+    let orders = [];
+    let collectedToday = 0;
 
     function renderStaffOrders() {
-      const cafeOrders = state.orders.filter(o => o.cafeteria_id === 1 && o.status !== 'cancelled');
-      const incoming = cafeOrders.filter(o => o.status === 'placed' || o.status === 'preparing');
-      const ready = cafeOrders.filter(o => o.status === 'ready');
-      const collected = cafeOrders.filter(o => o.status === 'collected');
+      const incoming = orders.filter(o => o.status === 'placed' || o.status === 'preparing');
+      const ready = orders.filter(o => o.status === 'ready');
 
       document.getElementById('staffIncomingCount').textContent = incoming.length;
       document.getElementById('staffReadyCount').textContent = ready.length;
-      document.getElementById('staffCollectedCount').textContent = 17 + collected.length;
+      document.getElementById('staffCollectedCount').textContent = collectedToday;
 
-      const activeList = [...incoming, ...ready];
       const grid = document.getElementById('staffOrdersGrid');
-
-      if (activeList.length === 0) {
+      if (orders.length === 0) {
         grid.innerHTML = `<div class="card"><p class="helper-note">No pending orders at the counter right now.</p></div>`;
         return;
       }
 
-      grid.innerHTML = activeList.map(o => `
+      grid.innerHTML = orders.map(o => `
         <article class="order-ticket-card">
           <div class="ticket-top">
             <div>
-              <strong style="font-size:18px;">#${o.order_id} • ${o.student_name}</strong>
+              <strong style="font-size:18px;">#${o.order_number} • ${o.student_name}</strong>
               <p class="helper-note">Pickup: ${o.pickup_time}</p>
             </div>
             <span class="badge-pill ${o.status}">${o.status.toUpperCase()}</span>
@@ -104,16 +101,25 @@
       `).join('');
     }
 
-    function advanceOrder(orderId, nextStatus) {
-      const order = state.orders.find(o => o.order_id === orderId);
-      if (order) {
-        order.status = nextStatus;
-        ReadyByStore.saveState(state);
-        renderStaffOrders();
-      }
+    async function loadOrders() {
+      const data = await ReadyByStore.api('/staff/orders');
+      orders = data.orders;
+      collectedToday = data.collected_today;
+      renderStaffOrders();
     }
 
-    renderStaffOrders();
+    async function advanceOrder(orderId, nextStatus) {
+      try {
+        await ReadyByStore.api(`/staff/orders/${orderId}/status`, { method: 'POST', body: { status: nextStatus } });
+      } catch (err) { alert(err.message); }
+      await loadOrders();
+    }
+
+    (async () => {
+      await ReadyByStore.syncStaffHeader();
+      await loadOrders();
+      setInterval(loadOrders, 15000);   // refresh every 15 seconds
+    })();
   </script>
 </body>
 </html>

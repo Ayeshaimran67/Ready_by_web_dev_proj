@@ -59,12 +59,10 @@
 
   <script src="js/store.js"></script>
   <script>
-    ReadyByStore.syncHeader();
-    const state = ReadyByStore.getState();
-
+    let orders=[];
     function renderOrders(filter = 'all') {
       const container = document.getElementById('ordersListContainer');
-      const list = state.orders.filter(o => filter === 'all' || o.status === filter);
+      const list = orders.filter(o => filter === 'all' || o.status === filter);
 
       if (list.length === 0) {
         container.innerHTML = `
@@ -83,7 +81,7 @@
           <article class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;">
             <div>
               <div style="display:flex;align-items:center;gap:10px;">
-                <strong style="font-size:17px;">Order #${o.order_id}</strong>
+                <strong style="font-size:17px;">Order #${o.order_number}</strong>
                 <span class="badge-pill ${o.status}">${o.status.toUpperCase()}</span>
               </div>
               <p class="helper-note" style="margin-top:4px;">${o.cafeteria_name} • Pickup ${o.pickup_time}</p>
@@ -102,7 +100,7 @@
     }
 
     function reorder(orderId) {
-      const found = state.orders.find(o => o.order_id === orderId);
+      const found = orders.find(o => o.order_id === orderId);
       if (!found) return;
       localStorage.setItem('readyby_active_cart', JSON.stringify(found.items.map(i => ({ ...i, cafeteria_id: found.cafeteria_id }))));
       window.location.href = `menu.html?cafeteria=${found.cafeteria_id}`;
@@ -116,7 +114,12 @@
       });
     });
 
+    (async () => {
+    await 
+    ReadyByStore.syncHeader();
+    orders = await ReadyByStore.api('/orders');
     renderOrders('all');
+  })();
   </script>
 </body>
 </html>

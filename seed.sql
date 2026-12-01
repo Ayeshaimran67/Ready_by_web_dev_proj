@@ -31,11 +31,11 @@ INSERT INTO university_students (id, name, is_enrolled, dob) VALUES
   ('25K-0301', 'Danish Iqbal', 1, '2005-02-19'),
   ('25K-0302', 'Nimra Farooq', 1, '2005-04-27');
 
-INSERT INTO cafeterias (name, location, is_open, busy_level, opens_at, closes_at, default_slot_limit) VALUES
-  ('Tapal', 'Main Campus • Meals & Chai', 1, 'normal', '08:00:00', '18:00:00', 12),
-  ('Gritto', 'Central Courtyard • Grills & Wraps', 1, 'busy', '09:00:00', '19:00:00', 10),
-  ('Sky Dhaba', 'Rooftop Terrace • Desi & Paratha', 1, 'very_busy', '08:00:00', '17:00:00', 10),
-  ('Cafe 2 Go', 'Student Lounge • Coffee & Snacks', 0, 'normal', '10:00:00', '16:00:00', 8);
+INSERT INTO cafeterias (cafeteria_id, name, location, is_open, busy_level, opens_at, closes_at, default_slot_limit) VALUES
+  (1, 'Tapal', 'Main Campus • Meals & Chai', 1, 'normal', '08:30:00', '18:30:00', 12),
+  (2, 'Gritto', 'Central Courtyard • Grills & Wraps', 1, 'busy', '09:00:00', '17:00:00', 10),
+  (3, 'Sky Dhaba', 'Rooftop Terrace • Desi & Paratha', 1, 'very_busy', '08:45:00', '13:00:00', 10),
+  (4, 'Cafe 2 Go', 'Student Lounge • Coffee & Snacks', 1, 'normal', '10:00:00', '17:00:00', 8);
 
 INSERT INTO users (name, email, student_id, password_hash, role, cafeteria_id, credit_balance, is_active, must_change_password) VALUES
   ('Admin Office', 'admin@readyby.edu.pk', NULL, '$2b$10$7mNJBeVyo6I867UxrnfpOug5F3yjzukLIcePxlLwv2GLINJPDDzcW', 'admin', NULL, 0, 1, 0),
@@ -50,26 +50,26 @@ INSERT INTO users (name, email, student_id, password_hash, role, cafeteria_id, c
   ('Omar Siddiqui', 'omar.siddiqui@student.edu.pk', '24K-0105', '$2b$10$7mNJBeVyo6I867UxrnfpOug5F3yjzukLIcePxlLwv2GLINJPDDzcW', 'student', NULL, 0, 1, 0);
 
 INSERT INTO menu_items (cafeteria_id, name, description, price, prep_time_min, image_url, is_available) VALUES
-  (1, 'Chicken Biryani', 'Fragrant basmati rice with spiced chicken', 450, 12, NULL, 1),
-  (1, 'Daal Chawal', 'Yellow daal tadka with steamed rice', 300, 10, NULL, 1),
-  (1, 'Chicken Karahi Plate', 'Karahi with two tandoori rotis', 600, 15, NULL, 0),
-  (1, 'Aloo Paratha', 'Stuffed paratha with achar and raita', 250, 8, NULL, 1),
-  (1, 'Doodh Patti Chai', 'Classic Tapal doodh patti', 100, 4, NULL, 1),
-  (2, 'Zinger Wrap', 'Crispy zinger strip, slaw and garlic mayo', 420, 10, NULL, 1),
-  (2, 'Smash Beef Burger', 'Double smashed patty, cheddar, house sauce', 550, 12, NULL, 1),
-  (2, 'Chicken Tikka Wrap', 'Grilled tikka, onions and mint chutney', 450, 10, NULL, 1),
-  (2, 'Masala Fries', 'Crispy fries with masala seasoning', 200, 6, NULL, 1),
-  (2, 'Fresh Lemonade', 'Chilled lemonade with mint', 150, 3, NULL, 1),
-  (3, 'Halwa Puri', 'Puri with halwa, chana and aloo bhujia', 350, 10, NULL, 1),
-  (3, 'Paratha Roll', 'Egg paratha roll with chutney', 300, 8, NULL, 1),
-  (3, 'Chicken Tikka Paratha', 'Layered paratha with tikka filling', 400, 10, NULL, 1),
-  (3, 'Karak Chai', 'Strong dhaba-style karak chai', 120, 5, NULL, 1),
-  (3, 'Sweet Lassi', 'Thick chilled sweet lassi', 200, 3, NULL, 1),
-  (4, 'Cappuccino', 'Double-shot espresso with steamed milk', 350, 5, NULL, 1),
-  (4, 'Iced Latte', 'Espresso over milk and ice', 380, 5, NULL, 0),
-  (4, 'Chicken Croissant', 'Buttery croissant with creamy chicken', 420, 7, NULL, 1),
-  (4, 'Chocolate Brownie', 'Fudgy brownie square', 250, 2, NULL, 1),
-  (4, 'Club Sandwich', 'Triple-decker club with fries', 450, 8, NULL, 1);
+  (1, 'Chicken Biryani', 'Fragrant basmati rice with spiced chicken', 450, 12, 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80', 1),
+  (1, 'Daal Chawal', 'Yellow daal tadka with steamed rice', 300, 10, 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80', 1),
+  (1, 'Chicken Karahi Plate', 'Karahi with two tandoori rotis', 600, 15, 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=600&q=80', 0),
+  (1, 'Aloo Paratha', 'Stuffed paratha with achar and raita', 250, 8, 'https://images.unsplash.com/photo-1626074353765-517a681e40be?auto=format&fit=crop&w=600&q=80', 1),
+  (1, 'Doodh Patti Chai', 'Classic Tapal doodh patti', 100, 4, 'https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?auto=format&fit=crop&w=600&q=80', 1),
+  (2, 'Zinger Wrap', 'Crispy zinger strip, slaw and garlic mayo', 420, 10, 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=600&q=80', 1),
+  (2, 'Smash Beef Burger', 'Double smashed patty, cheddar, house sauce', 550, 12, 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80', 1),
+  (2, 'Chicken Tikka Wrap', 'Grilled tikka, onions and mint chutney', 450, 10, 'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?auto=format&fit=crop&w=600&q=80', 1),
+  (2, 'Masala Fries', 'Crispy fries with masala seasoning', 200, 6, 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=80', 1),
+  (2, 'Fresh Lemonade', 'Chilled lemonade with mint', 150, 3, 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80', 1),
+  (3, 'Halwa Puri', 'Puri with halwa, chana and aloo bhujia', 350, 10, 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80', 1),
+  (3, 'Paratha Roll', 'Egg paratha roll with chutney', 300, 8, 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=600&q=80', 1),
+  (3, 'Chicken Tikka Paratha', 'Layered paratha with tikka filling', 400, 10, 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=600&q=80', 1),
+  (3, 'Karak Chai', 'Strong dhaba-style karak chai', 120, 5, 'https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=600&q=80', 1),
+  (3, 'Sweet Lassi', 'Thick chilled sweet lassi', 200, 3, 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=600&q=80', 1),
+  (4, 'Cappuccino', 'Double-shot espresso with steamed milk', 350, 5, 'https://images.unsplash.com/photo-1572442388796-11668a67e53d?auto=format&fit=crop&w=600&q=80', 1),
+  (4, 'Iced Latte', 'Espresso over milk and ice', 380, 5, 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=600&q=80', 0),
+  (4, 'Chicken Croissant', 'Buttery croissant with creamy chicken', 420, 7, 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=600&q=80', 1),
+  (4, 'Chocolate Brownie', 'Fudgy brownie square', 250, 2, 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=600&q=80', 1),
+  (4, 'Club Sandwich', 'Triple-decker club with fries', 450, 8, 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=600&q=80', 1);
 
 INSERT INTO pickup_slots (cafeteria_id, slot_start, slot_end, capacity, booked_count) VALUES
   (1, TIMESTAMP(CURDATE(), '12:00:00'), TIMESTAMP(CURDATE(), '12:30:00'), 12, 1),
@@ -87,7 +87,8 @@ INSERT INTO pickup_slots (cafeteria_id, slot_start, slot_end, capacity, booked_c
   (4, TIMESTAMP(CURDATE(), '12:00:00'), TIMESTAMP(CURDATE(), '12:30:00'), 8, 1),
   (4, TIMESTAMP(CURDATE(), '12:30:00'), TIMESTAMP(CURDATE(), '13:00:00'), 8, 0),
   (4, TIMESTAMP(CURDATE(), '13:00:00'), TIMESTAMP(CURDATE(), '13:30:00'), 8, 0),
-  (4, TIMESTAMP(CURDATE(), '13:30:00'), TIMESTAMP(CURDATE(), '14:00:00'), 8, 0);
+  (4, TIMESTAMP(CURDATE(), '13:30:00'), TIMESTAMP(CURDATE(), '14:00:00'), 8, 0),
+  (4, TIMESTAMP(CURDATE(), '21:30:00'), TIMESTAMP(CURDATE(), '22:00:00'), 8, 0);
 
 INSERT INTO vouchers (code, amount, status, created_by, created_at, redeemed_by, redeemed_at) VALUES
   ('RB-2K9X-A7QP', 2000, 'redeemed', 1, NOW() - INTERVAL 2 DAY, 6, NOW() - INTERVAL 600 MINUTE),

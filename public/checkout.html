@@ -19,7 +19,7 @@
         </nav>
       </div>
       <div class="nav-right">
-        <a href="balance.html" class="balance-chip" id="headerBalance">Balance: Rs 850</a>
+        <a href="balance.html" class="balance-chip" id="headerBalance">Balance: Rs 0</a>
         <span class="live-indicator"><span class="live-dot"></span> Live</span>
       </div>
     </div>
@@ -30,7 +30,7 @@
       <a href="menu.html" id="backToMenuLink" class="back-btn">←</a>
       <div>
         <h1 class="page-title">Checkout</h1>
-        <p class="page-subtitle" id="checkoutCafeSub">Tapal Cafeteria • Campus pickup</p>
+        <p class="page-subtitle" id="checkoutCafeSub">Campus pickup</p>
       </div>
     </div>
 
@@ -40,21 +40,15 @@
         <section class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <h2 style="font-size:18px;">Choose pickup time</h2>
-            <span class="wait-pill moderate" id="checkoutWaitPill">Est. Wait: 12 min</span>
+            <span class="wait-pill moderate" id="checkoutWaitPill">Est. Wait: -- min</span>
           </div>
 
-          <div class="slot-grid" id="slotGrid">
-            <button type="button" class="time-slot-btn" disabled>1:00 PM (Full)</button>
-            <button type="button" class="time-slot-btn active" data-slot="1:15 PM" data-ready="1:12 PM" data-cook="1:04 PM">1:15 PM</button>
-            <button type="button" class="time-slot-btn" data-slot="1:30 PM" data-ready="1:27 PM" data-cook="1:19 PM">1:30 PM</button>
-            <button type="button" class="time-slot-btn" data-slot="1:45 PM" data-ready="1:42 PM" data-cook="1:34 PM">1:45 PM</button>
-            <button type="button" class="time-slot-btn" data-slot="2:00 PM" data-ready="1:57 PM" data-cook="1:49 PM">2:00 PM</button>
-          </div>
+          <div class="slot-grid" id="slotGrid"></div>
           <p class="helper-note" style="margin-bottom:14px;">Slots fill up at class changeover. Full slots can't be selected.</p>
 
-          <div class="info-highlight-box">
-            <strong id="readyByText">Ready by 1:12 PM</strong>
-            <p id="cookingStartText" style="margin-top:4px;font-size:13px;">Cooking starts around 1:04 PM, so your food is fresh when you arrive.</p>
+          <div class="info-highlight-box" id="slotInfoBox" hidden>
+            <strong id="readyByText"></strong>
+            <p id="cookingStartText" style="margin-top:4px;font-size:13px;"></p>
           </div>
         </section>
 
@@ -73,8 +67,8 @@
         <div class="card">
           <h2 style="font-size:18px;margin-bottom:16px;">Payment</h2>
           <div class="total-row main-total"><span>Total</span><span id="payTotal">Rs 0</span></div>
-          <div class="total-row"><span>Your balance</span><span id="payCurrentBalance">Rs 850</span></div>
-          <div class="total-row" id="afterBalRow"><span>Balance after payment</span><strong id="payAfterBalance">Rs 850</strong></div>
+          <div class="total-row"><span>Your balance</span><span id="payCurrentBalance">Rs 0</span></div>
+          <div class="total-row" id="afterBalRow"><span>Balance after payment</span><strong id="payAfterBalance">—</strong></div>
 
           <div id="insufficientBox" class="error-banner" hidden style="margin:12px 0;">
             Not enough balance. <a href="balance.html" style="color:#DC2626;font-weight:600;">Top up with a voucher</a>.
@@ -89,18 +83,10 @@
 
   <script src="js/store.js"></script>
   <script>
-    ReadyByStore.syncHeader();
-    const state = ReadyByStore.getState();
-    const payload = JSON.parse(localStorage.getItem('readyby_checkout_payload')) || {
-      cafeteria_id: 1,
-      cafeteria_name: 'Tapal Cafeteria',
-      waitMins: 12,
-      items: [
-        { item_id: 101, name: 'Chicken Biryani', price: 280, qty: 1 },
-        { item_id: 104, name: 'Masala Fries', price: 100, qty: 1 },
-        { item_id: 106, name: 'Mint Lemonade', price: 90, qty: 2 }
-      ]
-    };
+  (async () => {
+    const me = await ReadyByStore.syncHeader();
+    const payload = JSON.parse(localStorage.getItem('readyby_checkout_payload') || 'null');
+    if (!payload || !payload.items.length) { window.location.href = 'home.html'; return; }
 
     document.getElementById('checkoutCafeSub').textContent = `${payload.cafeteria_name} • Campus pickup`;
     document.getElementById('checkoutWaitPill').textContent = `Est. Wait: ${payload.waitMins} min`;
@@ -108,8 +94,9 @@
     document.getElementById('editOrderLink').href = `menu.html?cafeteria=${payload.cafeteria_id}`;
 
     const total = payload.items.reduce((s, i) => s + i.price * i.qty, 0);
-    const bal = state.user.balance;
+    const bal = me.balance;
     const after = bal - total;
+    const maxPrep = Math.max(...payload.items.map(i => i.prep_time_mins || 0));
 
     document.getElementById('summaryItems').innerHTML = payload.items.map(i => `
       <div class="total-row"><span>${i.name} x${i.qty}</span><strong>Rs ${i.price * i.qty}</strong></div>
@@ -120,53 +107,67 @@
     const payBtn = document.getElementById('payNowBtn');
     payBtn.textContent = `Pay Rs ${total} from balance`;
 
+    const afterRow = document.getElementById('afterBalRow');
     if (after < 0) {
-      document.getElementById('afterBalRow').hidden = true;
+      afterRow.hidden = true;
+      afterRow.style.display = 'none';
+      document.getElementById('payAfterBalance').textContent = '—';
       document.getElementById('insufficientBox').hidden = false;
       payBtn.disabled = true;
     } else {
+      afterRow.hidden = false;
+      afterRow.style.display = '';
       document.getElementById('payAfterBalance').textContent = `Rs ${after}`;
     }
 
-    let selectedSlot = { slot: '1:15 PM', ready: '1:12 PM', cook: '1:04 PM' };
-    document.querySelectorAll('.time-slot-btn:not(:disabled)').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.time-slot-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        selectedSlot = { slot: btn.dataset.slot, ready: btn.dataset.ready, cook: btn.dataset.cook };
-        document.getElementById('readyByText').textContent = `Ready by ${selectedSlot.ready}`;
-        document.getElementById('cookingStartText').textContent = `Cooking starts around ${selectedSlot.cook}, so your food is fresh when you arrive.`;
-      });
-    });
+    // Pickup slots from the database
+    let selectedSlot = null;
+    const grid = document.getElementById('slotGrid');
+    const slots = await ReadyByStore.api(`/cafeterias/${payload.cafeteria_id}/slots?prep=${maxPrep}`);
+    grid.innerHTML = slots.map(s => s.is_full
+      ? `<button type="button" class="time-slot-btn" disabled>${s.slot} (Full)</button>`
+      : `<button type="button" class="time-slot-btn" data-id="${s.slot_id}" data-slot="${s.slot}" data-ready="${s.ready}" data-cook="${s.cook}">${s.slot}</button>`
+    ).join('');
+    if (!slots.length) grid.innerHTML = '<p class="helper-note">No pickup slots left today.</p>';
 
-    payBtn.addEventListener('click', () => {
-      if (after < 0) return;
-      const newOrderId = Math.floor(1042 + Math.random() * 50);
-      const newOrder = {
-        order_id: newOrderId,
-        student_name: state.user.full_name,
-        cafeteria_id: payload.cafeteria_id,
-        cafeteria_name: payload.cafeteria_name,
-        pickup_time: selectedSlot.slot,
-        estimated_ready: selectedSlot.ready,
-        cooking_starts: selectedSlot.cook,
-        total_amount: total,
-        status: 'placed',
-        items: payload.items
-      };
+    function pick(btn) {
+      grid.querySelectorAll('.time-slot-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedSlot = { id: Number(btn.dataset.id), ready: btn.dataset.ready, cook: btn.dataset.cook };
+      document.getElementById('slotInfoBox').hidden = false;
+      document.getElementById('readyByText').textContent = `Ready by ${selectedSlot.ready}`;
+      document.getElementById('cookingStartText').textContent = `Cooking starts around ${selectedSlot.cook}, so your food is fresh when you arrive.`;
+    }
+    grid.querySelectorAll('.time-slot-btn:not(:disabled)').forEach(b => b.addEventListener('click', () => pick(b)));
+    const first = grid.querySelector('.time-slot-btn:not(:disabled)');
+    if (first) {
+      pick(first);
+    } else {
+      document.getElementById('slotInfoBox').hidden = true;
+      payBtn.disabled = true;
+    }
 
-      state.user.balance = after;
-      state.orders.unshift(newOrder);
-      state.transactions.unshift({
-        title: `Order #${newOrderId}`,
-        amount: -total,
-        date: 'Today',
-        balance_after: after
-      });
-      ReadyByStore.saveState(state);
-      localStorage.removeItem('readyby_active_cart');
-      window.location.href = `tracking.html?orderId=${newOrderId}`;
+    payBtn.addEventListener('click', async () => {
+      if (after < 0 || !selectedSlot) return;
+      payBtn.disabled = true;
+      try {
+        const order = await ReadyByStore.api('/orders', {
+          method: 'POST',
+          body: {
+            cafeteria_id: payload.cafeteria_id,
+            slot_id: selectedSlot.id,
+            items: payload.items.map(i => ({ item_id: i.item_id, qty: i.qty }))
+          }
+        });
+        localStorage.removeItem('readyby_active_cart');
+        localStorage.removeItem('readyby_checkout_payload');
+        window.location.href = `tracking.html?orderId=${order.order_id}`;
+      } catch (err) {
+        alert(err.message);
+        payBtn.disabled = false;
+      }
     });
+  })();
   </script>
 </body>
 </html>
