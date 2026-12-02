@@ -57,12 +57,10 @@ router.post('/signup', wrap(async (req, res) => {
   }
 
   // 1. Check official university roster
-  // Line 60 (inside /signup) and Line 103 (inside /verify-student):
-const [[uni]] = await pool.query(
-  "SELECT id, name, is_enrolled, DATE_FORMAT(dob, '%Y-%m-%d') AS dob FROM university_students WHERE id = ?",
-  [student_id]
-);
-
+  const [[uni]] = await pool.query(
+    'SELECT id, name, is_enrolled, DATE_FORMAT(dob, "%Y-%m-%d") AS dob FROM university_students WHERE id = ?',
+    [student_id]
+  );
   if (!uni) throw fail(404, 'Student ID not found in university records');
   if (!uni.is_enrolled) throw fail(403, 'Only currently enrolled students can activate an account');
   if (uni.dob !== dob) throw fail(401, 'Date of birth does not match university records');
