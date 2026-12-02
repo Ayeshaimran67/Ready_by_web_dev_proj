@@ -12,6 +12,14 @@ const publicUser = (u) => ({
   must_change_password: !!u.must_change_password,
 });
 
+async function findRosterStudent(student_id) {
+  const [rows] = await pool.query(
+    `SELECT id, name, is_enrolled, DATE_FORMAT(dob, '%Y-%m-%d') AS dob
+       FROM university_students WHERE id = ?`,
+    [student_id]
+  );
+  return rows[0];
+}
 router.post('/login', wrap(async (req, res) => {
   const { identifier, password } = req.body;
   if (!identifier || !password) throw fail(400, 'Enter your email and password');
@@ -57,10 +65,7 @@ router.post('/signup', wrap(async (req, res) => {
   }
 
   // 1. Check official university roster
-  const [[uni]] = await pool.query(
-    'SELECT id, name, is_enrolled, DATE_FORMAT(dob, "%Y-%m-%d") AS dob FROM university_students WHERE id = ?',
-    [student_id]
-  );
+  const uni = await findRosterStudent(student_id);
   if (!uni) throw fail(404, 'Student ID not found in university records');
   if (!uni.is_enrolled) throw fail(403, 'Only currently enrolled students can activate an account');
   if (uni.dob !== dob) throw fail(401, 'Date of birth does not match university records');
@@ -104,10 +109,7 @@ router.post('/verify-student', wrap(async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const dob = String(req.body.dob || '').trim();
 
-  const [[uni]] = await pool.query(
-    'SELECT id, name, is_enrolled, DATE_FORMAT(dob, "%Y-%m-%d") AS dob FROM university_students WHERE id = ?',
-    [student_id]
-  );
+  const uni = await findRosterStudent(student_id);
   if (!uni) throw fail(404, 'Student ID not found in university records');
   if (!uni.is_enrolled) throw fail(403, 'Only currently enrolled students can activate an account');
   if (uni.dob !== dob) throw fail(401, 'Date of birth does not match university records');
